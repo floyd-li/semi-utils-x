@@ -1,0 +1,56 @@
+[
+  {
+    "processor_name": "rounded_corner",
+    "border_radius": "60"
+  },
+  {
+    "processor_name": "shadow",
+    "shadow_radius": "30",
+    "shadow_color": "black"
+  },
+  {
+    "processor_name": "rich_text",
+    "text": "iPhone 15 Pro",
+    "font_path": "AlibabaPuHuiTi-2-85-Bold.otf",
+    "height": "90",
+    "trim": true,
+    "color": "white"
+  },
+  {
+    "processor_name": "rich_text",
+    "text": "24.0mm f/1.776143 -s ISO125",
+    "font_path": "AlibabaPuHuiTi-2-45-Light.otf",
+    "height": "90",
+    "trim": true,
+    "color": "white"
+  },
+  {
+    "processor_name": "concat",
+    "alignment": "center",
+    "spacing": "90",
+    "direction": "vertical",
+    "select": "[2,3,4]"
+  },
+  {
+    "processor_name": "blur",
+    "blur_radius": "90",
+    "buffer_path": [
+      "D:/photos/iphone/IMG_0001.HEIC"
+    ]
+  },
+  {
+    "processor_name": "resize",
+    "scale": 2
+  },
+  {
+    "processor_name": "alignment",
+    "weights": "[100,-100]",
+    "select": "[5,7]"
+  },
+  {
+    "processor_name": "crop",
+    "width": "5443",
+    "height": "4082",
+    "offset": "[0, -90]"
+  }
+]

@@ -1,0 +1,8 @@
+# LensMark
+
+部分设计与实现参考并复刻自 [leslievan/semi-utils](https://github.com/leslievan/semi-utils)（Apache-2.0）。
+
+本项目内置模板（`assets/templates/`）源自该项目的 `config/templates/`，按 Apache-2.0 许可随附。
+
+品牌 Logo（`assets/logos/`）为各厂商商标，仅为用户照片水印用途随应用分发并声明归属；
+若发布渠道要求，将改为首次启动下载（见设计文档 ADR 与风险登记 R6）。

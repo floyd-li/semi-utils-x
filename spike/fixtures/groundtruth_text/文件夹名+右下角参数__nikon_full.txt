@@ -1,0 +1,20 @@
+[
+  {
+    "text_segments": [
+      {
+        "text": "input",
+        "color": "(232,141,52)"
+      },
+      {
+        "text": "    ",
+        "color": "(232,141,52)"
+      },
+      {
+        "text": "2024-05-01 10:30",
+        "color": "(232,141,52)"
+      }
+    ],
+    "height": "24",
+    "processor_name": "watermark_with_timestamp"
+  }
+]

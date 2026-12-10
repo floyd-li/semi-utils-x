@@ -1,0 +1,45 @@
+{
+  "nikon_full": {
+    "exif": {
+      "Make": "NIKON CORPORATION",
+      "CameraModelName": "NIKON Z 6_2",
+      "LensModel": "NIKON NIKKOR Z 24-70mm f/4 S",
+      "FocalLengthIn35mmFormat": "24.0 mm",
+      "FNumber": "4.0",
+      "ShutterSpeed": "1/250",
+      "ISO": "100",
+      "DateTimeOriginal": "2024-05-01 10:30:15",
+      "ImageWidth": "1200",
+      "ImageHeight": "800"
+    },
+    "file_path": "D:/personal/semi-utils-x/spike/fixtures/input/roundtrip_src.jpg",
+    "file_dir": "D:/personal/semi-utils-x/spike/fixtures/input"
+  },
+  "sony_sparse": {
+    "exif": {
+      "Make": "SONY",
+      "CameraModelName": "ILCE-7M4",
+      "ISO": "640",
+      "ImageWidth": "4608",
+      "ImageHeight": "3072"
+    },
+    "file_path": "D:/照片/东京/DSC00001.jpg",
+    "file_dir": "D:/照片/东京"
+  },
+  "apple_phone": {
+    "exif": {
+      "Make": "Apple",
+      "CameraModelName": "iPhone 15 Pro",
+      "LensModel": "iPhone 15 Pro back camera 6.86mm f/1.78",
+      "AperatureValue": "1.776143",
+      "FNumber": "1.78",
+      "FocalLengthIn35mmFormat": "24.0 mm",
+      "ISO": "125",
+      "CreateDate": "2024-06-15 18:45:30",
+      "ImageWidth": "4032",
+      "ImageHeight": "3024"
+    },
+    "file_path": "D:/photos/iphone/IMG_0001.HEIC",
+    "file_dir": "D:/photos/iphone"
+  }
+}

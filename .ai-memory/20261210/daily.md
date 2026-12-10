@@ -1,0 +1,71 @@
+# Daily · 2026-12-10
+
+## [设计阶段] semi-utils-x 设计方案 v1 完成
+- **动作**：基于原项目调研撰写完整设计方案（docs/design/ 00–06 + ADR-001~004，共 1,456 行）
+- **模型**：glm-5.4（设计）→ 后续 glm-5.3（编码）
+- **关键决策**：
+  - ADR-001 框架 = Flutter（反选 Tauri 2 / Compose MP / RN+Electron）
+  - ADR-002 渲染 = dart:ui Canvas 单渲染器（预览=导出）
+  - ADR-003 模板 = 兼容原版 JSON Schema + 自研 Jinja2 子集求值器（无 eval）
+  - ADR-004 EXIF/HEIC = 纯 Dart(JPEG/PNG) + 平台通道(HEIC)；Win/Linux HEIC 延后 v1.1
+- **修正的调研事实**：处理器实为 17 个（补 `crop`；`image_loader` 注册名为 `image`）
+- **未验证项**：A1–A7 + lucide_icons 包 + Wayland 拖放 + Pillow 模糊 σ 映射 → 全部列入 06 §6，由 M0 Spike 验证
+- **验证**：相对链接检查无 MISSING；"17 个"计数一致、无 "15 个" 残留
+- **待用户**：Q1–Q7（产品名、强调色、HEIC Win/Linux 时机、首发语言、iOS 分发、许可证、保留 EXIF 选项）
+
+## [设计评审] Q1–Q7 拍板（全部按建议）
+- **动作**：用户选择「全部按建议」，已回填 7 份文档（设计 README / 00 §1.2,§7 / 02 §9 / 05 §8 / 06 §8 / 根 README / handoff）
+- **结论**：Q1 LensMark · Q2 琥珀 + 暗/亮双主题跟随系统 · Q3 Win/Linux HEIC → v1.1 · Q4 zh + en · Q5 TestFlight 为主、无账号则源码构建文档（R9）· Q6 Apache-2.0 · Q7 保留 EXIF → v1.1
+- **Q5 解读**：建议原文是二选一，按 R9 缓解措施取「TestFlight 为主路径 + 源码构建文档兜底」
+- **遗留到 W0**：包名 `<owner>`、仓库目录是否更名 `lensmark`、创建 `LICENSE`
+- **下一步**：M0 Spike S1–S7
+
+## [环境] FVM + Flutter SDK 安装（M0 前置）
+- **FVM**：4.3.2 独立包（winget 无此包、本机无 choco）→ `D:\tools\fvm\fvm.exe`，已加入用户 PATH；缓存目录 `fvm config --cache-path D:\tools\fvm-cache`
+- **Flutter**：`fvm use 3.50.2 --force --skip-pub-get` → `.fvmrc` 锁 **3.50.2**（2026-12-04 stable，Dart 3.14.2），SDK 在 `D:\tools\fvm-cache\versions\3.50.2`；`fvm flutter --version` 通过
+- **坑**：`.fvm/versions/3.50.2` 符号链接创建失败（errno 1314，非管理员需开 Windows 开发者模式）；只影响 IDE 插件，不影响 CLI。开发者模式开启后重跑 `fvm use 3.50.2 --force --skip-setup` 即可补建
+- **.gitignore**：新增 `.fvm/`（`.fvmrc` 要提交）
+- **flutter doctor 缺项**：① Visual Studio 未装（S1 桌面构建必需，winget 有 `Microsoft.VisualStudio.2022.Community` 17.14.46，需加 `Microsoft.VisualStudio.Workload.NativeDesktop`）；② Android SDK `D:\SDK` 仅有 platform-tools，缺 cmdline-tools/build-tools/platform（S3 需要）；JDK 25.0.2 在 `D:\tools\jdk-25.0.2`（偏新，Gradle/AGP 兼容性待 S3 验证）；③ HTTP_PROXY 已设、NO_PROXY 未设（仅告警）
+- **影响**：S2（JPEG 编码）纯 Dart，`dart compile exe` 即可测 AOT，不需 VS；S1 必须 Windows 桌面构建 → 等 VS
+
+## [M0 Spike] S2 JPEG 编码 — 通过（全部指标）
+- **动作**：建 `spike/` 独立 Dart 包（pubspec + README）；`image 4.13.1`；写 `bin/s2_jpeg_encode.dart`（12MP、photo/noise 双内容、3 配置、main/Isolate 双模式、SOF0 抽样因子硬验证）
+- **结果（AOT, i5-12400）**：q90/4:2:0 中位 photo **523ms** / noise 1087ms；最贵配置 1827ms ≤ 3s；wrap 14–22ms；`Isolate.run` 可用（A5）；`JpegChroma.yuv420` 真 4:2:0（SOF: Y=2x2, Cb/Cr=1x1）
+- **判定**：A1 ✅ A5 ✅ → 原生编码预案不启用（保留移动端后备）；建议默认 q90+yuv420
+- **S6（image 包）**：MIT（更正 01 §4 表误记 Apache-2.0）+ jpgjs Apache-2.0；近 12 月 16 版；pub.dev 160/160 无公告
+- **证据**：`dart analyze` 0 issue；JIT 冒烟 + AOT 3 轮；输出见 spike/README.md
+- **回填**：01 §3.4 A1/A5 转「事实」+ 底注更新、§4 JPEG 行、§5 S2 勾选；ADR-002 决策回填（S2 部分）；06 §2 S2 行标通过；spike/README.md 状态总览
+- **教训**：一次 edit 里相邻行新增+替换会产生重复行（A5 重复），改完必须 grep 计数复核
+
+## [M0 Spike] S5 模板兼容 — 通过（三层全过）
+- **动作**：克隆原版到 spike/upstream；真值 = 原版 core.jinja2renders 渲染 7 模板 × 3 夹具（nikon_full/sony_sparse/apple_phone，63 表达式）；Dart 子集求值器（spike/lib/src/s5_evaluator.dart，词法+递归下降+求值，白名单无 eval）对比；回灌 = dartout JSON + x 键 → 原版 start_process
+- **结果**：21/21 渲染文本**逐字节一致** + JSON 深度相等；回灌 **7/7**（输出尺寸符合语义：135% resize→1620×1080、margin_with_ratio→1800×1460 等）；`dart analyze` 零告警
+- **语义发现（已回填 03）**：①原版先把 file_path/file_dir 反斜杠归一化（app.py:198-200），否则 JSON 非法；②字符串化过滤器把 Undefined→''，default 不触发；③keep_trailing_newline=false；④列表渲染为 Python repr（"[[0, 0], [153, 153]]"）
+- **原版缺陷**：中文 Windows 上 configparser 用 GBK 读 UTF-8 config.ini → 导出即崩，需 PYTHONUTF8=1；我们不用 configparser，无此问题
+- **教训**：①一次 edit 相邻行新增+替换会重复行（上次的教训再次防范：改完 grep 计数）；②bash heredoc 内含 CJK+反斜杠时 JSON 转义易错，改用 write 工具；③image 包许可 MIT ≠ 01 表误记 Apache-2.0——S6 核查要趁早
+- **回填**：01 §5 S5 勾选；06 §2 S5 行；ADR-003 决策回填+状态行；03 §1.2/§3.1 注记/§3.3 新规则行；spike/README.md S5 章节
+
+## [M0 Spike] S7 安全面 — 通过（33/33）
+- **动作**：对照实验（原版 Jinja2 非沙箱会执行 `''.__class__.__mro__[1].__subclasses__()` 列出全部类）→ 给 S5 求值器补运行时限制（长度 ≤1024、深度 ≤32、整数溢出容错）→ S5 回归 21/21 无损 → 写 `s7_validator.dart`（导入校验草稿，W1 搬运）+ `s7_security.dart`（33 用例）→ 16 向量落盘 fixtures/security/
+- **结果**：表达式攻击 12（10 拒绝 + 2 降级空输出）；值注入 2（**单遍求值**：EXIF 值中 {{}} 不重解析）；恶意模板 16 全拒（4 种路径变体、51 节点、2001 字符、>1MB、非 UTF-8、select 三态）；误杀对照 2（原版模板 + x 扩展键通过）；静态 no-eval 1
+- **定稿要求（已写入 02 §9 / 03 §3.3）**：求值器纯函数——auto_logo 的 Logo 清单由 Env 注入（spike 用 Directory 模拟）；单遍求值语义入 03；W2 字体 magic bytes 规则已列
+- **回填**：01 §5 S7、06 §2 S7、02 §9（2 行更新）、03 §3.3（2 行）、spike/README S7 章节、根 README、ADR-003 实际结果补 S7 佐证
+- **教训**：grep 目标文本时注意反引号/括号差异（两次 edit 未命中后先 grep 原文再改）
+
+## [M0 Spike] S4 EXIF 覆盖 — 通过（72/72，A3 成立）
+- **样片**：7 品牌 Commons 原图（Canon R6/Nikon Z6/Sony A7M3/富士 X-T4/DJI FC6310/iPhone 15/三星 S23U）；manifest 含许可署名。用户指示停止找图后已停止
+- **真值**：exiftool.org 下载真 exiftool 13.67 独立 exe（tools/exiftool/），按原版同款 `-d '%Y-%m-%d %H:%M:%S%3f%z' -j` 调用生成 GT（exiftool_gt.json）
+- **结果**：package:exif 读取率 72/72 + PrintConv 格式化一致率 72/72；A3 成立不触发自研解析器
+- **W2 定稿 7 项（核心价值）**：①键名差异 4 处（Focal35 Format/Film、ExifImageHeight/Length、CreateDate/DateTimeDigitized、ShutterSpeed/Value）②三星尺寸在 0x0100（IFD0/ExifIFD），0xA002 仅缩略图 IFD（Thumbnail 前缀隔离）③iPhone/富士/DJI 无 EXIF 尺寸→SOF 兜底（exiftool [File] 组语义，已实现 readJpegSofSize）④printable 格式不统一（ExposureTime 已转换 vs FNumber 原始分数）⑤Composite 陷阱（首张 canon DoD 图日期为 IPTC 派生，换片解决）⑥时区：exiftool -d %z 用运行机本地时区（不应用 OffsetTime）→ W2 同策略 ⑦exif 包 2023-10 后无发布（维护停滞，封装隔离决策强化）
+- **格式化器（S4 实现并验证）**：FNumber %.1f、APEX 光圈 2^(v/2)、APEX 快门 2^(-v)→"1/N"（2^x 需整数/分数分离实现——纯 e^(x·ln2) 泰勒级数在大指数下精度崩，1/6711→1/5958 的教训）、Focal35 "N mm"、日期冒号→横线
+- **网络坑（记录）**：①urllib 走 Windows 注册表代理→403，改 curl 子进程 ②Wikimedia 拦长 UA（含 example.com 联系方式）→ 短 UA 可用 ③upload.wikimedia 原图 429 是瞬时限流：短重试风暴会加剧，长间隔（90s+）+品牌间隔 30s 稳定 ④缩略图剥 EXIF 不可用 ⑤dpreview/flickr/openverse 全被代理 IP 拦 ⑥GitHub raw 可用
+- **回填**：01 §3.4 A3→事实、§5 S4；03 §3.4 ImageWidth 行（SOF 兜底）；06 §2 S4；ADR-004 决策回填（S4 部分）+状态行；spike/README S4 章节+S6 表加 exif 行；.gitignore（exif_samples jpg、tools）；根 README
+
+## [M0 Spike] S3 HEIC 解码 — 部分通过（Android ✓ + Win 意外 ✓）
+- **设备**：OPPO PKT110（Android 17 / API 37），integration_test 4/4 HEIC 解码通过（iPhone×2 + Android heif + 合成 + PNG 对照）
+- **Windows host 意外**：flutter_tester 在 Win11 26H2（系统 HEVC）可解 HEIC → A2 修正：「尽力解码、失败降级」而非「必然不支持」；已同步 00/02/05/ADR-004（注意：像素可解 ≠ EXIF 可读，HEIC EXIF 仍 P1）
+- **未测**：iOS/macOS（M3）、Android API 26（无设备）、Linux（无环境）；Windows 桌面 app 待 S1 复核
+- **判定**：heic_channel 维持按需兜底（不必选）；A2 Android 部分成立
+- **环境坑（W0 资产）**：①JDK 25 → Gradle 9.5 守护进程 native OOM 崩溃，Android 构建锁 JDK 21（D:\tools\jdk-21.0.13.1+2，gradle.properties org.gradle.java.home）②本机 commit 内存常态紧张（60/61GB），Gradle 调 1.5G 堆+2 worker（用户关应用后 12.6G 可用）③NO_PROXY 未设 → flutter test WebSocket 被本地代理拦 ④SDK 装齐（platform-36/build-tools 36）⑤首次构建 600s（含 NDK r28c 下载）
+- **教训**：①用户说「卡住」时先查真相——测试其实已通过，是回复没发出 ②pubspec 多处 edit 一批失败后要逐项重验（integration_test 漏加导致白跑一次构建）③Windows 进程 spawn 的 PATH 与 bash 会话不同（Gradle 找不到 java）→ 项目级 gradle.properties 比 export 可靠
+- **回填**：01 §3.4 A2 + §5 S3；06 §2 S3；ADR-004（决策回填补 S3、接受的代价修正、状态行）；05 §1 矩阵 + §4.1；00 §3.4；02 §11 DecodeError；spike/README S3 章节 + 状态总览；.gitignore；根 README

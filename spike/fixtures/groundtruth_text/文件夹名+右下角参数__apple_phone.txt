@@ -1,0 +1,20 @@
+[
+  {
+    "text_segments": [
+      {
+        "text": "iphone",
+        "color": "(232,141,52)"
+      },
+      {
+        "text": "    ",
+        "color": "(232,141,52)"
+      },
+      {
+        "text": "2024-06-15 18:45",
+        "color": "(232,141,52)"
+      }
+    ],
+    "height": "90",
+    "processor_name": "watermark_with_timestamp"
+  }
+]

@@ -1,0 +1,56 @@
+[
+  {
+    "processor_name": "rounded_corner",
+    "border_radius": "61"
+  },
+  {
+    "processor_name": "shadow",
+    "shadow_radius": "30",
+    "shadow_color": "black"
+  },
+  {
+    "processor_name": "rich_text",
+    "text": "ILCE-7M4",
+    "font_path": "AlibabaPuHuiTi-2-85-Bold.otf",
+    "height": "92",
+    "trim": true,
+    "color": "white"
+  },
+  {
+    "processor_name": "rich_text",
+    "text": " f/- -s ISO640",
+    "font_path": "AlibabaPuHuiTi-2-45-Light.otf",
+    "height": "92",
+    "trim": true,
+    "color": "white"
+  },
+  {
+    "processor_name": "concat",
+    "alignment": "center",
+    "spacing": "92",
+    "direction": "vertical",
+    "select": "[2,3,4]"
+  },
+  {
+    "processor_name": "blur",
+    "blur_radius": "92",
+    "buffer_path": [
+      "D:/照片/东京/DSC00001.jpg"
+    ]
+  },
+  {
+    "processor_name": "resize",
+    "scale": 2
+  },
+  {
+    "processor_name": "alignment",
+    "weights": "[100,-100]",
+    "select": "[5,7]"
+  },
+  {
+    "processor_name": "crop",
+    "width": "6220",
+    "height": "4147",
+    "offset": "[0, -92]"
+  }
+]

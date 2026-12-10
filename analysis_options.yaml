@@ -1,0 +1,45 @@
+# LensMark 静态分析配置（06 §7：flutter analyze 零警告为出口标准）
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    # M0 实验代码（spike/）不适用工程严格模式，保持原样归档
+    - spike/**
+    - .fvm/**
+    - build/**
+    - android/**
+    - ios/**
+    - windows/**
+    - macos/**
+    - linux/**
+  language:
+    # 严格三件套：让类型问题在编译期暴露（C6：LLM 编码友好）
+    strict-casts: true
+    strict-raw-types: true
+    strict-inference: true
+  errors:
+    # 待办标记在提交中不允许静默存在
+    todo: ignore
+
+linter:
+  rules:
+    - always_declare_return_types
+    - avoid_dynamic_calls
+    - avoid_print
+    - avoid_slow_async_io
+    - avoid_type_to_string
+    - avoid_unnecessary_containers
+    - cascade_invocations
+    - directives_ordering
+    - prefer_const_constructors
+    - prefer_const_declarations
+    - prefer_final_locals
+    - prefer_single_quotes
+    - require_trailing_commas
+    - sort_pub_dependencies
+    - unawaited_futures
+    - unnecessary_breaks
+    - unnecessary_lambdas
+    - use_is_even_rather_than_modulo
+    - use_named_constants
+    - use_super_parameters

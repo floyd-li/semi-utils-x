@@ -1,0 +1,49 @@
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Node
+node_modules/
+dist/
+build/
+*.log
+
+# Dart / Flutter
+.dart_tool/
+.flutter-plugins*
+.pub-cache/
+.pub/
+*.iml
+
+# FVM（提交 .fvmrc，忽略本地 SDK 链接与缓存）
+.fvm/
+
+# Spike（克隆的原版仓库、exiftool 工具与生成图片）
+spike/upstream/
+spike/tools/
+spike/fixtures/input/
+spike/fixtures/output/
+spike/fixtures/exif_samples/*.jpg
+spike/flutter_heic/heic_assets/
+spike/flutter_heic/android/local.properties
+spike/heic_assets/
+
+# Rust / Tauri
+target/
+Cargo.lock
+
+# Python（仅调研阶段使用）
+__pycache__/
+*.pyc
+.venv/
+
+# 本地产物
+output/
+input/
+*.local.json
+
+# Gradle（主工程 Android）
+android/.gradle/

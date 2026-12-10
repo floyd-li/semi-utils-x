@@ -1,0 +1,16 @@
+[
+  {
+    "processor_name": "rich_text",
+    "text": "24.0 mm f/1.776143 s ISO125",
+    "font_path": "AlibabaPuHuiTi-2-85-Bold.otf",
+    "color": "white",
+    "height": "90",
+    "trim": true
+  },
+  {
+    "processor_name": "alignment",
+    "horizontal_alignment": "right",
+    "vertical_alignment": "bottom",
+    "offsets": "[[0, 0], [151, 151]]"
+  }
+]

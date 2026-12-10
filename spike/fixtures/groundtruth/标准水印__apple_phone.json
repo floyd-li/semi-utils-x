@@ -1,0 +1,36 @@
+[
+  {
+    "left_top": {
+      "text_segments": [
+        {
+          "text": "iPhone 15 Pro",
+          "color": "black",
+          "font_path": "AlibabaPuHuiTi-2-85-Bold.otf",
+          "is_bold": true
+        }
+      ],
+      "processor_name": "multi_rich_text"
+    },
+    "left_bottom": {
+      "processor_name": "rich_text",
+      "text": "iPhone 15 Pro back camera 6.86mm f/1.78",
+      "color": "#242424"
+    },
+    "right_top": {
+      "processor_name": "rich_text",
+      "text": "24.0mm f/1.776143 -s ISO125",
+      "font_path": "AlibabaPuHuiTi-2-85-Bold.otf",
+      "color": "#242424"
+    },
+    "right_bottom": {
+      "processor_name": "rich_text",
+      "text": "2024-06-15 18:45",
+      "color": "#242424"
+    },
+    "right_logo": "D:/personal/semi-utils-x/spike/upstream/config/logos/apple.png",
+    "delimiter_color": "#D8D8D6",
+    "right_alignment": "left",
+    "color": "white",
+    "processor_name": "watermark"
+  }
+]

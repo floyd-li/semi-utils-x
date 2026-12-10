@@ -1,0 +1,8 @@
+name: spike
+description: semi-utils-x M0 Spike 验证代码（不进 lib/，结论回填 docs/design）
+publish_to: none
+environment:
+  sdk: ^3.14.0
+dependencies:
+  exif: ^3.3.0
+  image: ^4.13.1
