@@ -69,3 +69,9 @@
 - **环境坑（W0 资产）**：①JDK 25 → Gradle 9.5 守护进程 native OOM 崩溃，Android 构建锁 JDK 21（D:\tools\jdk-21.0.13.1+2，gradle.properties org.gradle.java.home）②本机 commit 内存常态紧张（60/61GB），Gradle 调 1.5G 堆+2 worker（用户关应用后 12.6G 可用）③NO_PROXY 未设 → flutter test WebSocket 被本地代理拦 ④SDK 装齐（platform-36/build-tools 36）⑤首次构建 600s（含 NDK r28c 下载）
 - **教训**：①用户说「卡住」时先查真相——测试其实已通过，是回复没发出 ②pubspec 多处 edit 一批失败后要逐项重验（integration_test 漏加导致白跑一次构建）③Windows 进程 spawn 的 PATH 与 bash 会话不同（Gradle 找不到 java）→ 项目级 gradle.properties 比 export 可靠
 - **回填**：01 §3.4 A2 + §5 S3；06 §2 S3；ADR-004（决策回填补 S3、接受的代价修正、状态行）；05 §1 矩阵 + §4.1；00 §3.4；02 §11 DecodeError；spike/README S3 章节 + 状态总览；.gitignore；根 README
+
+## [W0] 工程初始化 — 完成（commit 558a075）
+- **动作**：LICENSE(Apache-2.0)+NOTICE；`flutter create --project-name lensmark --org io.github.lensmark --platforms=五端 .`（根目录，README/.gitignore 保留）；analysis_options 严格模式（strict 三件套+扩展 lints，spike/** 排除）；main.dart 最小占位；lib/ 分层骨架 24 目录（各带 README 职责）；assets（7 模板+18 Logo）+fixtures（模板/S7 向量/S4 真值）；CI 骨架（analyze+test+三桌面+Android，subosito/flutter-action 3.50.2）；git init 首提交 360 文件
+- **验证**：`flutter analyze` 零警告 ✓；`flutter test` 1/1 ✓；`flutter build apk --debug` 119s 成功 ✓（CI 待推 GitHub 验证）
+- **坑**：①flutter 工具会自动往 analysis_options 追加 analyzer 段（duplicate key parse error）——改完必须重跑 analyze ②**Flutter 3.47+ `flutter/material.dart` 已弃用 → `material_ui` 包**（模板 pubspec 自带依赖，import 要改）③主工程 gradle.properties 也要锁 JDK21+小内存 ④deprecated lint（unnecessary_await_in_return）直接删 ⑤依赖排序（sort_pub_dependencies）会咬模板的默认顺序
+- **遗留**：applicationId `io.github.lensmark` 无 owner 段（发布前定，README 启动信息表待更新）；iOS/macOS/Linux 构建未本机验证（CI 验）；S1 悬挂；`<owner>` 待用户 GitHub 用户名

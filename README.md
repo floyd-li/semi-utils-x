@@ -10,13 +10,36 @@
 
 - [x] 原项目调研：`docs/research/semi-utils-analysis.md`
 - [x] 设计方案：`docs/design/`（v1.1，Q1–Q7 已拍板）
-- [ ] M0 Spike 验证（进行中：**S2 ✅ S4 ✅ S5 ✅ S7 ✅**，S3 🟡 Android+Win 已验证，S6 部分；待 S1）
-- [ ] 代码实现（使用 glm-5.3，在设计方案定稿后开始）
+- [x] M0 Spike（桌面侧）：**S2 ✅ S4 ✅ S5 ✅ S7 ✅**，S3 🟡（Android 37 + Win host 已验证），S6 部分；S1 待 Visual Studio——结论已回填 `01` §3.4/§5 与 ADR
+- [x] W0 工程初始化（2026-12-10，commit `558a075`）：五端骨架 + 严格模式 + assets/fixtures + CI 骨架
+- [ ] M1 核心引擎（W1 表达式与编解码 → W2 → W3 …）
 
 ## 下一步
 
-1. 按 `docs/design/06-roadmap.md` §2 执行 M0 Spike S1–S7，结论回填 `01-tech-stack.md` §3.4 与 ADR「决策回填」
-2. Spike 通过后进入 W0 工程初始化（含 `LICENSE` Apache-2.0、包名 `io.github.<owner>.lensmark`）并开始编码
+1. **W1 表达式与编解码**（06 §3）：`ExpressionEvaluator`（从 `spike/lib/src/s5_evaluator.dart` 搬运+测试化）、`TemplateJsonCodec`、`Validator`（从 `spike/lib/src/s7_validator.dart`）、JSON Schema；`fixtures/expressions.yaml` 由 spike 真值生成（S5 的 21 组 groundtruth + dartout）
+2. 补推 GitHub 启用 CI；S1（dart:ui 渲染性能）等 Visual Studio 后补测回填
+
+## 工程结构（W0 后）
+
+```text
+lensmark（Flutter 3.50.2 · FVM）
+├── lib/          app / design_system / core×9 / platform / features×5（见 docs/design/02 §2）
+├── assets/       templates（7 模板）· logos（18）· fonts（W2）· schema（W1）
+├── fixtures/     templates 副本 · security 向量（S7）· exif 真值（S4）
+├── test/ · integration_test/
+├── android/ ios/ windows/ macos/ linux/ · .github/workflows/ci.yml
+├── spike/        M0 实验代码归档（S2/S3/S4/S5/S7 证据与结论）
+└── docs/         research + design（00–06 + ADR）
+```
+
+## 开发命令
+
+```bash
+fvm flutter pub get
+fvm flutter analyze      # 严格模式，零警告为出口标准
+fvm flutter test
+fvm flutter build apk --debug   # Android（JDK 21 已在 android/gradle.properties 锁定）
+```
 
 ## 文档导航
 
