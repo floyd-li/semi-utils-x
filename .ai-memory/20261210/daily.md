@@ -90,3 +90,10 @@
 - **设计决策**：①归一化输出 ExifImageWidth/Height 别名键（对齐原版 exif dict 键面），值固定主图尺寸（exiftool -j 跨 IFD 重复时报缩略图值 512 的怪癖不跟随——语义更正确）②FocalLengthIn35mm 计算兑底真实样片无验证样本（都有 0xA405），公式合成单测+标注 ③字体资产（Roboto 已可从 upstream 拷入测试，Inter/NotoSansSC 正式引入留 W3 渲染联调）④exif 依赖 license 核实 MIT（bigflood/dartexif，2025-05 有 push）
 - **教训**：①测试断言自定义类型必须实现 ==/hashCode（ImageSize 打印相同却 fail）②造测试数据先手算期望值（APS-C XRes 写大 10 倍）③夹具目录混非目标文件要过滤后缀
 - **回填**：06 §3 W2 ✅（JPEG/PNG 侧）；errors.dart（ExifError）
+
+## [W3-B1] 流水线骨架 + 11 非文本处理器 — 完成（187 全绿）
+- **动作**：pipeline/（processor 基类+注册表、render_context[scale 感知+ImageBytesResolver 注入]、param_util[宽容转换+Pillow ImageColor 语义]、pipeline_executor[02 §4.1 语义复刻]、canvas 工具）+ processors/（generators[solid/gradient easing 多 stops 采样/image 预览缩放]、geometry[resize 绝对×scale/比率不乘、crop 居中+相对偏移（原版 filters.py 确认）、margin、margin_with_ratio 缺省取 EXIF 比]、shape[rounded/shadow 2×radius/blur MaskFilter/trim 像素 bbox]）
+- **测试**：executor 语义 6/6（继承/select flatten/merger 收集/越界/未知）+ 处理器行为 25/25 + Golden 5 基线（机制建立）→ 全量 187/187、analyze 零告警
+- **语义确认（对照原版源码）**：crop offset = 相对居中偏移（filters.py:557-563）；margin_with_ratio 缺省 = EXIF 宽高比；Pillow GaussianBlur radius ≈ σ（MaskFilter 直用，Golden 校准待 B2 全量对照）
+- **教训**：①**sub-processor 文件在子目录，相对 import 要多一层**（生成器文件还写错了 path 落到 ./D/——同一次手滑两处）②Dart 类型提升不追踪复合布尔（hasW = w!=null&&w!=0 后 w 仍 int?）——提前判空提取 ③测试断言自定义类型要 ==/hashCode ④子类字段覆盖父 getter 与 @override 注解 lint 互斥——用 getter + 行级 ignore ⑤write 工具偶发把 D:/ 绝对路径解析为相对（检查产物位置！）
+- **B2 待办**：rich_text/multi_rich_text（ParagraphBuilder+粗体×1.13+trim 裁切+缩放到 height）、watermark 族（9 宫格布局常量对照 filters.py）、alignment/concat；Inter/NotoSansSC 字体引入；7 模板×3 样片全渲染 Golden + SSIM 对照原版
