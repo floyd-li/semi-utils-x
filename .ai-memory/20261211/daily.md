@@ -40,3 +40,10 @@
 - **关键架构决策**：**移动子树自带 material 系 MaterialApp**——wechat_assets_picker 深依赖 flutter/material（Localizations 类型不同源），与 material_ui 外壳无法共享 Localizations；隔离边界=两棵 MaterialApp 子树。桌面（material_ui）与移动（material）各自完整
 - **坑**：①tester.view.physicalSize 是物理像素（390×dpr3 才是 390 逻辑宽）②NavigationBar 窄屏压缩 label 不可 text-find ③mobile_flow 文件一度被清空（write 工具异常中断后 rm D 残留——重写完整版）
 - **W6 剩余**：gal 保存相册 + share_plus 分享接线（导出结果页）；生命周期持久化（切前台恢复）；Android 真机集成测试（S3 环境）
+
+## [W8 部分] 发布准备 — Android release 构建 ✓
+- **动作**：README 面向用户重写（功能矩阵/快速开始/文档导航）；Android label=LensMark；`flutter build apk --release` 成功（app-release.apk）
+- **大坑**：**Kotlin 增量编译缓存「Could not close incremental caches」**（4 插件 file_selector/share_plus/video_player/photo_manager 全挂）→ **`kotlin.incremental=false` 解决**（本机 D 盘目录句柄/杀软干扰增量缓存关闭；与代码无关）
+- **Flutter 3.50 新事实**：`android.builtInKotlin` 模板默认 false；设 true 后错误不变——根因就是增量缓存，与 Kotlin 来源无关
+- **出口**：239/239 全绿 + analyze No issues found + release APK 产出
+- **W8 剩余**：五端打包脚本/CI 发布流水线、商店清单、i18n（zh 需 flutter_localizations）、应用图标
