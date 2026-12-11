@@ -94,3 +94,10 @@
 - **生命周期持久化**：AppPersistence（shared_preferences）只存 asset id 字节不入库，恢复时 AssetEntity.fromId 重读 originBytes；队列/当前照片/模板/主题变化即持久化（notifier 内挂点）；启动 postFrame 异步恢复不阻塞首帧
 - **真机验证**：选片→编辑→force-stop→重启：队列/模板/渲染全部自动恢复；照片被删场景 load 时跳过+清空记录
 - **坑**：photo_manager 3.x AssetEntity.id 已是 String（不是 int）；flutter run 附加方式反复 Lost connection——真机调试改用 build+install+logcat 更稳；PowerShell taskkill 传 PID 的 //T //F 在 bash 转义下失效，用 Stop-Process -Name
+
+## [W6 选片增强] 自由增删 + picker 勾选提示（9f986ed）
+- **需求**：①选片页支持删除已添加照片 ②picker 打开时已添加照片显示勾选（防重复）
+- **实现**：网格每张右上角 X 按钮（删 currentPhoto 时顺延剩余第一张）；pickAssets 前
+  队列 assetId → AssetEntity.fromId 预载为 selectedAssets（picker 原生绿勾+计数）；
+  Confirm 按 assetId 过滤已存在项——勾选仅提示，取消勾选不删队列（删除走按钮防误删）
+- **真机验证**：勾选 1/2 ✓ → 空 Confirm 不重复 ✓ → 删猫后队列剩 1 ✓ → picker 勾选同步消失 ✓
