@@ -3,6 +3,7 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../core/jobs/job_models.dart';
 import '../../design_system/tokens.dart';
@@ -66,6 +67,11 @@ class _ExportDialogState extends ConsumerState<_ExportDialog> {
   Widget build(BuildContext context) {
     final runState = ref.watch(exportRunProvider);
     final scheme = Theme.of(context).colorScheme;
+    final succeededPaths = [
+      if (_summary != null)
+        for (final r in _summary!.results)
+          if (r.succeeded) r.path!,
+    ];
 
     return AlertDialog(
       title: const Text('导出'),
@@ -74,12 +80,21 @@ class _ExportDialogState extends ConsumerState<_ExportDialog> {
         child: _summary != null ? _buildResult(scheme) : _buildProgress(runState),
       ),
       actions: [
-        if (_summary != null)
+        if (_summary != null) ...[
+          if (succeededPaths.isNotEmpty)
+            TextButton.icon(
+              onPressed: () => SharePlus.instance.share(ShareParams(
+                files: [for (final p in succeededPaths) XFile(p)],
+                text: 'LensMark 水印照片',
+              )),
+              icon: const Icon(Icons.ios_share),
+              label: const Text('分享'),
+            ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('完成'),
-          )
-        else
+          ),
+        ] else
           TextButton(
             onPressed: () {
               ref.read(activeJobProvider.notifier).set(null);
@@ -127,6 +142,7 @@ class _ExportDialogState extends ConsumerState<_ExportDialog> {
 
   Widget _buildResult(ColorScheme scheme) {
     final s = _summary!;
+    final gallerySaved = ref.watch(exportRunProvider).gallerySaved;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -137,6 +153,20 @@ class _ExportDialogState extends ConsumerState<_ExportDialog> {
               : '完成：${s.succeeded} 成功 / ${s.failed} 失败',
           style: const TextStyle(fontSize: QfTypography.headingSize),
         ),
+        if (gallerySaved != null && gallerySaved >= 0) ...[
+          const SizedBox(height: QfSpacing.sm),
+          Text(
+            gallerySaved > 0
+                ? '已保存到相册「LensMark」$gallerySaved 张'
+                : '保存相册失败（未授权或被拒）',
+            style: TextStyle(
+              fontSize: QfTypography.captionSize,
+              color: gallerySaved > 0
+                  ? scheme.primary
+                  : scheme.error,
+            ),
+          ),
+        ],
         const SizedBox(height: QfSpacing.md),
         for (final r in s.results.take(8))
           Text(

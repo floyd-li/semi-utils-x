@@ -6,9 +6,9 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:gal/gal.dart';
 
 import '../core/encode/encode_settings.dart';
 import '../core/exif/exif_reader.dart';
@@ -116,7 +116,31 @@ Future<JobSummary> runExport(WidgetRef ref,
   );
   mark('done: ${summary.succeeded} ok / ${summary.failed} failed');
   runNotifier.setSummary(summary);
+
+  // 移动端：产物插入系统相册（MediaStore；无此步相册不可见）
+  final saved = await _saveResultsToGallery(summary);
+  if (saved >= 0) {
+    runNotifier.setGallerySaved(saved);
+    mark('gallery: $saved saved');
+  }
   return summary;
+}
+
+/// 产物保存到系统相册。仅 Android/iOS；桌面返回 -1（导出目录自身可见）。
+/// 保存到「LensMark」相册（不存在则创建）；单张失败不阻断其余。
+Future<int> _saveResultsToGallery(JobSummary summary) async {
+  if (!Platform.isAndroid && !Platform.isIOS) return -1;
+  var saved = 0;
+  for (final r in summary.results) {
+    if (!r.succeeded) continue;
+    try {
+      await Gal.putImage(r.path!, album: 'LensMark');
+      saved++;
+    } on GalException catch (e) {
+      debugPrint('gallery|${r.name}|${e.type.name}');
+    }
+  }
+  return saved;
 }
 
 /// 当前运行中的任务（状态栏取消按钮用）。

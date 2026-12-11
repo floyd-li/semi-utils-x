@@ -65,10 +65,13 @@ final exportSettingsProvider =
 
 /// 导出运行状态（状态栏/对话框消费）。
 class ExportRunState {
-  const ExportRunState({this.progress, this.summary});
+  const ExportRunState({this.progress, this.summary, this.gallerySaved});
 
   final JobProgress? progress;
   final JobSummary? summary;
+
+  /// 移动端保存相册结果：null = 未适用（桌面/尚未保存）；>=0 = 成功张数。
+  final int? gallerySaved;
 
   bool get running => progress != null && summary == null;
 }
@@ -77,9 +80,14 @@ class ExportRunNotifier extends Notifier<ExportRunState> {
   @override
   ExportRunState build() => const ExportRunState();
 
-  void setProgress(JobProgress p) => state = ExportRunState(progress: p);
+  void setProgress(JobProgress p) =>
+      state = ExportRunState(progress: p, gallerySaved: state.gallerySaved);
 
-  void setSummary(JobSummary s) => state = ExportRunState(summary: s);
+  void setSummary(JobSummary s) => state = ExportRunState(
+      summary: s, gallerySaved: state.gallerySaved);
+
+  void setGallerySaved(int saved) => state = ExportRunState(
+      summary: state.summary, gallerySaved: saved);
 
   void reset() => state = const ExportRunState();
 }
