@@ -2,12 +2,12 @@
 
 import 'dart:io';
 
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:lensmark/app/widgets/template_json_editor.dart';
 import 'package:lensmark/core/storage/template_library.dart';
 import 'package:lensmark/core/storage/user_templates.dart';
+import 'package:material_ui/material_ui.dart';
 
 const _templates = [
   TemplateEntry(id: 'standard1', name: '标准水印', json: '[]'),
