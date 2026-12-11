@@ -20,6 +20,7 @@ import 'preview_controller.dart';
 import 'state.dart';
 import 'template_library_widget.dart';
 import 'widgets/export_dialog.dart';
+import 'widgets/photo_viewer.dart';
 
 /// 移动子树根：自带 material 系 MaterialApp（wechat_assets_picker 与
 /// material_ui 的 Localizations 类型不兼容——两库并存的隔离边界）。
@@ -111,13 +112,28 @@ class _PickStep extends ConsumerWidget {
                     final photo = photos[i];
                     return Stack(
                       children: [
-                        Container(
-                          decoration: BoxDecoration(
-                            borderRadius:
-                                BorderRadius.circular(QfRadius.sm),
-                            image: DecorationImage(
-                              image: MemoryImage(photo.bytes),
-                              fit: BoxFit.cover,
+                        InkWell(
+                          onTap: () => showPhotoViewer(
+                            context,
+                            initialIndex: i,
+                            pages: [
+                              for (final p in photos)
+                                PhotoViewerPage(
+                                  caption: p.displayName,
+                                  child: Image(
+                                      image: MemoryImage(p.bytes),
+                                      fit: BoxFit.contain),
+                                ),
+                            ],
+                          ),
+                          child: Container(
+                            decoration: BoxDecoration(
+                              borderRadius:
+                                  BorderRadius.circular(QfRadius.sm),
+                              image: DecorationImage(
+                                image: MemoryImage(photo.bytes),
+                                fit: BoxFit.cover,
+                              ),
                             ),
                           ),
                         ),
@@ -265,11 +281,30 @@ class _EditStepState extends ConsumerState<_EditStep> {
                   : preview.error != null
                       ? _PreviewError(error: preview.error!)
                       : preview.image != null
-                          ? InteractiveViewer(
-                              maxScale: 8,
-                              child: Center(
-                                child: RawImage(
-                                    image: preview.image, fit: BoxFit.contain),
+                          ? GestureDetector(
+                              // 点击图片 → 全屏查看渲染结果（缩放/平移仍在内层）
+                              onTap: () {
+                                final image = preview.image;
+                                if (image == null) return;
+                                unawaited(showPhotoViewer(
+                                  context,
+                                  pages: [
+                                    PhotoViewerPage(
+                                      caption:
+                                          '${photo.displayName} · 渲染结果',
+                                      child: RawImage(
+                                          image: image, fit: BoxFit.contain),
+                                    ),
+                                  ],
+                                ));
+                              },
+                              child: InteractiveViewer(
+                                maxScale: 8,
+                                child: Center(
+                                  child: RawImage(
+                                      image: preview.image,
+                                      fit: BoxFit.contain),
+                                ),
                               ),
                             )
                           : const Center(
