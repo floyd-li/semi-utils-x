@@ -40,15 +40,21 @@
 | W4 | JPEG(Isolate)/PNG/BatchJob/OutputSink + 基准 38% 预算 | bb55d5a |
 | W5 | Quiet Frame 设计系统 + 三栏桌面壳 + 导出流 + 真渲染预览 | 37d29a2/6ed2079 |
 | W6 部分 | 移动三步流 + AssetPicker + 真机四轮修复 + 导出闭环（gal/share）+ picker 追加 + HEIC 端到端 ✅ + 生命周期持久化 | 8193c48/2eec5a2/cb5e872/fd7b85e/2d3c16f/cf9a160 |
-| W7 部分 | JSON 编辑器 + 用户模板库 | 9bffd38 |
+| W7 部分 | JSON 编辑器 + 用户模板库 + 可视化编辑器（SlotGrid/TextSegmentList/VariablePicker/ColorField + undo/redo + JSON 联动） | 9bffd38/91cfa12/a669d8b |
 | W8 部分 | 用户 README + Android release APK + lint 归零 | 4c7e9ce/5b69c0b |
 
 ## W6/W7/W8 剩余（按优先级）
 
-1. W6 真机：ExifChannel 平台通道实现（HEIC EXIF，Kotlin androidx.exifinterface ~100 行 + Swift ImageIO；注入点=RenderInput.exif 调用方分流）；集成测试（S3 环境，OPPO 已接）
-2. W7 可视化编辑器：SlotGrid/TextSegmentList/VariablePicker/ColorField（04 §2.5）；撤销重做栈
+1. W7 剩余：移动编辑步骤底部面板（04 §3：布局/文字/外观/画面，复用 VisualEditor——移动端目前无编辑器入口，桌面检查器已有）；桌面/真机可视化验证（Windows VS 待装）；可视化工具栏补「另存为」
+2. W6 尾项：ExifChannel 平台通道（HEIC EXIF，Kotlin androidx.exifinterface ~100 行 + Swift ImageIO；注入点=RenderInput.exif 调用方分流）；集成测试（S3 环境，OPPO 已接）
 3. W8 收尾：五端打包 CI（GitHub Actions 实跑）/商店清单/i18n zh+en（flutter_localizations）/应用图标/README 截图
 4. M0 S1 补测（Visual Studio → Windows 桌面构建后 S1 数字并入 01 §3.4）
+
+## W7 关键实现备忘（2026-12-11）
+
+- 编辑器状态：templateEditorProvider（json + undo/redo 快照栈，深度 50）；applyMerging 供文本逐字输入（不刷栈）
+- **Riverpod 大坑：Notifier.build 里 watch 依赖会导致 provider 随自身回写重建（undo 栈清空）**——只 ref.listen（不 watch）+ 值比较防循环；_selfWrite flag 因通知异步时序不可靠已废弃
+- watermark_model：解析失败/非水印模板 → ok=false（UI 引导 JSON 模式）；回写保持 rich_text/multi_rich_text 原形态，未知键透传
 
 ## 关键环境/坑备忘
 
