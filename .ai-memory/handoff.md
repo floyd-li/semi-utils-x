@@ -39,13 +39,13 @@
 | W3 | 17 处理器 + 端到端 7/7 + SSIM 7/7 ≥0.9 | 27c1d9f/a290c85/0d25bff |
 | W4 | JPEG(Isolate)/PNG/BatchJob/OutputSink + 基准 38% 预算 | bb55d5a |
 | W5 | Quiet Frame 设计系统 + 三栏桌面壳 + 导出流 + 真渲染预览 | 37d29a2/6ed2079 |
-| W6 部分 | 移动三步流 + 断点分发 + AssetPicker（material 子树隔离）+ 真机四轮修复（渲染接线/maxEdge/HEIC 防护/状态机双 bug）+ 导出闭环（gal 相册/share 分享） | 8193c48/2eec5a2/cb5e872/fd7b85e/2d3c16f |
+| W6 部分 | 移动三步流 + AssetPicker + 真机四轮修复 + 导出闭环（gal/share）+ picker 追加 + HEIC 端到端 ✅ + 生命周期持久化 | 8193c48/2eec5a2/cb5e872/fd7b85e/2d3c16f/cf9a160 |
 | W7 部分 | JSON 编辑器 + 用户模板库 | 9bffd38 |
 | W8 部分 | 用户 README + Android release APK + lint 归零 | 4c7e9ce/5b69c0b |
 
 ## W6/W7/W8 剩余（按优先级）
 
-1. W6 真机：生命周期持久化；HEIC 照片端到端验证（detectContainer 已单测，真机未实测）；picker 追加照片入口（按钮非空即禁用问题）；ExifChannel 平台通道实现（HEIC EXIF）；集成测试（S3 环境，OPPO 已接）
+1. W6 真机：ExifChannel 平台通道实现（HEIC EXIF，Kotlin androidx.exifinterface ~100 行 + Swift ImageIO；注入点=RenderInput.exif 调用方分流）；集成测试（S3 环境，OPPO 已接）
 2. W7 可视化编辑器：SlotGrid/TextSegmentList/VariablePicker/ColorField（04 §2.5）；撤销重做栈
 3. W8 收尾：五端打包 CI（GitHub Actions 实跑）/商店清单/i18n zh+en（flutter_localizations）/应用图标/README 截图
 4. M0 S1 补测（Visual Studio → Windows 桌面构建后 S1 数字并入 01 §3.4）

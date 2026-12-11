@@ -86,4 +86,11 @@
 - **实现**：runExport 完成后逐张 Gal.putImage(path, album: 'LensMark')（不存在自动建相册，MediaStore 入库 → Pictures/LensMark/）；单张失败不阻断；ExportRunState.gallerySaved 计数 → 结果页「已保存到相册 n 张」+ 分享按钮（SharePlus 多文件）
 - **权限**：Android 10+ 免权限（MediaStore）；9- 补 WRITE maxSdk=28；iOS NSPhotoLibraryAddUsageDescription
 - **真机验证**：导出后 content query 见 IMG_..._wm.jpg @ Pictures/LensMark/（4096×2201）为最新 Row 0；分享面板拉起正常（微信/小红书/互传全量目标）
-- **W6 剩余**：生命周期持久化、HEIC 端到端实测、picker 追加入口、集成测试
+- **W6 剩余**：ExifChannel 平台通道实现（HEIC EXIF，Kotlin androidx.exifinterface + Swift ImageIO）；集成测试
+
+## [W6 后续三连] picker 追加 + HEIC 端到端 + 生命周期持久化（cf9a160）
+- **picker 追加入口**：「从相册选择」不再因队列非空禁用（文案变「继续添加照片」）
+- **HEIC 端到端真机验证 ✅**：Camera 相册选 IMG20261207231515.heic（1.4MB）→ decode 硬解 242ms → detectContainer 正确分流（空 EXIF，模板变量走 default 占位）→ 渲染 291ms → 导出 2225ms（4096×6116 = 4096 宽解码 + 水印带）→ gallery saved → MediaStore 确认 IMG..._wm.jpg 入库
+- **生命周期持久化**：AppPersistence（shared_preferences）只存 asset id 字节不入库，恢复时 AssetEntity.fromId 重读 originBytes；队列/当前照片/模板/主题变化即持久化（notifier 内挂点）；启动 postFrame 异步恢复不阻塞首帧
+- **真机验证**：选片→编辑→force-stop→重启：队列/模板/渲染全部自动恢复；照片被删场景 load 时跳过+清空记录
+- **坑**：photo_manager 3.x AssetEntity.id 已是 String（不是 int）；flutter run 附加方式反复 Lost connection——真机调试改用 build+install+logcat 更稳；PowerShell taskkill 传 PID 的 //T //F 在 bash 转义下失效，用 Stop-Process -Name
