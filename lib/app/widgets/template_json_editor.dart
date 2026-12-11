@@ -11,6 +11,7 @@ import '../../core/template/json_codec.dart';
 import '../../core/template/validator.dart';
 import '../../design_system/tokens.dart';
 import '../../design_system/widgets.dart';
+import '../editor/template_editor_controller.dart';
 import '../state.dart';
 
 /// JSON 编辑器（检查器模板 Tab 底部；展开/收起）。
@@ -40,6 +41,13 @@ class _TemplateJsonEditorState extends ConsumerState<TemplateJsonEditor> {
     final scheme = Theme.of(context).colorScheme;
     final selection = ref.watch(templateSelectionProvider);
     final userTemplates = ref.watch(userTemplatesProvider);
+
+    // 编辑器状态（可视化/撤销重做恢复）→ JSON 编辑区同步（非自身编辑时）
+    ref.listen(templateSelectionProvider, (prev, next) {
+      if (next == null || next.json == _controller.text) return;
+      _controller.text = next.json;
+      setState(() => _error = _expanded ? _validate(next.json) : null);
+    });
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -96,6 +104,13 @@ class _TemplateJsonEditorState extends ConsumerState<TemplateJsonEditor> {
                     setState(() {
                       _error = _validate(text);
                     });
+                    // 合法 JSON → 进编辑器状态（undo 栈 + 预览联动）；
+                    // 连续输入走 merging 不刷撤销栈
+                    if (_error == null) {
+                      ref
+                          .read(templateEditorProvider.notifier)
+                          .applyMerging(text);
+                    }
                   },
                   decoration: InputDecoration(
                     hintText: '粘贴或编辑模板 JSON…',
