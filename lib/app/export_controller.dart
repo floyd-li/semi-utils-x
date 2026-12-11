@@ -5,6 +5,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -84,6 +86,15 @@ Future<JobSummary> runExport(WidgetRef ref,
   );
   ref.read(activeJobProvider.notifier).set(job);
 
+  final stopwatch = Stopwatch()..start();
+  var lastMark = 0;
+  void mark(String label) {
+    final now = stopwatch.elapsedMilliseconds;
+    debugPrint('export|$label|+${now - lastMark}ms|total=${now}ms');
+    lastMark = now;
+  }
+
+  mark('start (${photos.length} photos, maxEdge=${exportState.settings.maxEdge})');
   final summary = await job.run(
     [
       for (final p in photos)
@@ -94,8 +105,12 @@ Future<JobSummary> runExport(WidgetRef ref,
         ),
     ],
     templateJson,
-    onProgress: runNotifier.setProgress,
+    onProgress: (progress) {
+      mark('photo ${progress.current}/${progress.total} ${progress.phaseLabel}');
+      runNotifier.setProgress(progress);
+    },
   );
+  mark('done: ${summary.succeeded} ok / ${summary.failed} failed');
   runNotifier.setSummary(summary);
   return summary;
 }

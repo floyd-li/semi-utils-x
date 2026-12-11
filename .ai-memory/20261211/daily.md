@@ -56,3 +56,8 @@
 - **测试**：239/239 全绿 + analyze 零告警（No issues found）
 - **装机中断**：设备 USB 断连（待重连复验 AssetPicker 权限流程）
 - **教训**：①「同名类不同库」是 Dart 生态迁移期最大陷阱（material 拆分期）②真机验证必须早做——类型边界问题单测/桌面全绿也测不出 ③wechat_assets_picker 的权限错误（PermissionState.denied）需要 manifest READ_MEDIA_IMAGES（Android 13+）+ 系统授权对话框
+
+## [真机验证 W6] 两个真机 bug 修复
+- **bug1（模板选择无效果）**：MobileFlow._EditStep 只显示原图（Image.memory）没接渲染引擎 → 接 previewRenderProvider（真渲染 + 错误卡 + 渲染中指示）；顺带修 preview_controller 缺 provider 声明 + 同目录 import 误写 ../
+- **bug2（导出转圈）**：EncodeSettings.maxEdge 默认 null → 相册原图 12-48MP 全分辨率跑流水线，Picture.toImage 在 MTK+Impeller 大图挂死 → 默认 4096 + renderToImage 30s 超时保护（TimeoutException）+ export 分段耗时日志（debugPrint export|stage|+ms）
+- **待用户操作**：权限对话框授权 → 选照片 → 编辑页看渲染 → 换模板 → 导出计时

@@ -12,6 +12,7 @@ import 'package:wechat_assets_picker/wechat_assets_picker.dart';
 
 import '../../design_system/tokens.dart';
 import '../../design_system/widgets.dart';
+import 'preview_controller.dart';
 import 'state.dart';
 import 'template_library_widget.dart';
 import 'widgets/export_dialog.dart';
@@ -149,27 +150,57 @@ class _PickStep extends ConsumerWidget {
   }
 }
 
-/// 步骤 2：全屏预览 + 模板选择（底部模板列表）。
-class _EditStep extends ConsumerWidget {
+/// 步骤 2：真渲染预览（120ms 防抖 → RenderEngine）+ 模板选择。
+class _EditStep extends ConsumerStatefulWidget {
   const _EditStep();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_EditStep> createState() => _EditStepState();
+}
+
+class _EditStepState extends ConsumerState<_EditStep> {
+  @override
+  void initState() {
+    super.initState();
+    // 进入编辑步骤即触发渲染（模板/照片变化由 provider 监听驱动）
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.read(previewRenderProvider.notifier).renderNow();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final photos = ref.watch(photoLibraryProvider);
     final currentId = ref.watch(currentPhotoProvider);
     final photo = photos.where((p) => p.id == currentId).firstOrNull;
+    final preview = ref.watch(previewRenderProvider);
 
     return Column(
       children: [
         Expanded(
           child: photo == null
               ? const EmptyState(icon: Icons.image_outlined, message: '先回到选片')
-              : InteractiveViewer(
-                  maxScale: 8,
-                  child: Center(
-                      child: Image.memory(photo.bytes, fit: BoxFit.contain)),
-                ),
+              : preview.error != null
+                  ? _PreviewError(error: preview.error!)
+                  : preview.image != null
+                      ? InteractiveViewer(
+                          maxScale: 8,
+                          child: Center(
+                            child: RawImage(
+                                image: preview.image, fit: BoxFit.contain),
+                          ),
+                        )
+                      : const Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              CircularProgressIndicator(),
+                              SizedBox(height: 12),
+                              Text('渲染中…'),
+                            ],
+                          ),
+                        ),
         ),
         SizedBox(
           height: 180,
@@ -222,6 +253,36 @@ class _ExportStep extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+
+/// 预览渲染错误（02 §11：错误卡 + 指引）。
+class _PreviewError extends StatelessWidget {
+  const _PreviewError({required this.error});
+
+  final String error;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: scheme.error.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: scheme.error),
+        ),
+        child: SingleChildScrollView(
+          child: Text(
+            error,
+            style: TextStyle(fontSize: 12, color: scheme.error),
+          ),
+        ),
       ),
     );
   }

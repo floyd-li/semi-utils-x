@@ -1,6 +1,11 @@
 // 离屏画布工具：绘制回调 → ui.Image（处理器通用）。
 
+import 'dart:async';
+
 import 'dart:ui' as ui;
+
+/// 单帧渲染超时（大图 + GPU 驱动挂死保护；W6 真机实测必要性）。
+const Duration _renderTimeout = Duration(seconds: 30);
 
 Future<ui.Image> renderToImage(
   int width,
@@ -11,7 +16,11 @@ Future<ui.Image> renderToImage(
   final bounds = ui.Rect.fromLTWH(0, 0, width.toDouble(), height.toDouble());
   final canvas = ui.Canvas(recorder, bounds);
   draw(canvas);
-  return recorder.endRecording().toImage(width, height);
+  final picture = recorder.endRecording();
+  return picture.toImage(width, height).timeout(_renderTimeout, onTimeout: () {
+    throw TimeoutException('Picture.toImage 超时（${width}x$height，>30s）',
+        _renderTimeout);
+  });
 }
 
 /// 以指定尺寸重绘一张图（FilterQuality.high；resize/crop 用）。

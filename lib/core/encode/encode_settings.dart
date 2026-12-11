@@ -14,7 +14,7 @@ class EncodeSettings {
     this.format = OutputFormat.jpeg,
     this.quality = 90,
     this.chroma420 = true,
-    this.maxEdge,
+    this.maxEdge = 4096,
   });
 
   /// JPEG 质量 1-100（默认 90，S2 校准的最优体积/质量点）。

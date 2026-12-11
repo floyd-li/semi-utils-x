@@ -20,6 +20,10 @@ class PreviewState {
   bool get loading => image == null && error == null;
 }
 
+final previewRenderProvider =
+    NotifierProvider<PreviewRenderNotifier, PreviewState>(
+        PreviewRenderNotifier.new);
+
 class PreviewRenderNotifier extends Notifier<PreviewState> {
   Timer? _debounce;
   int _generation = 0;
