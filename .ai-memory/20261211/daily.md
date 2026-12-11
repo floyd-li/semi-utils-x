@@ -12,3 +12,10 @@
 ## [W3 收尾补充]
 - Golden blur 基线随 ImageFilter 修正重新生成 ✓；全量 214/214 + analyze 零告警
 - fixtures/ssim_report.json 入库（回归证据）
+
+## [W4] 编码与批量任务 — 完成（227 全绿）
+- **动作**：core/encode/（jpeg_encoder[Isolate.run 纯值闭包]、png_encoder[toByteData 原生]、encode_settings）；core/jobs/（batch_job + job_models；RenderEngine 拆接口注入）；core/storage/output_sink（命名 {stem}_wm + 冲突三策略）；core/render/render_engine（解码 targetEdge→求值→流水线编排，接口化）
+- **测试**：编码 7（JPEG magic/SOF 0x22 4:2:0 硬验证/质量体积/PNG/冲突×4）+ 任务 5（进度 6 条/失败继续/取消 ≤1 张/PNG 分支/idle 取消安全）→ 全量 227
+- **分段基准（12MP 口径, i5-12400）**：解码 133ms + 渲染 46ms + 编码 948ms = **1127ms（预算 3000ms 的 38%）**——S2 的编码 523ms 预估在 Isolate+4:2:0 下实测 948ms（含 wrap/quant 表），仍宽裕
+- **坑**：①Isolate.run 闭包捕获 ui.Image → unsendable（提取 width/height 纯值）②BatchJob 需要 RenderEngine 接口注入 → 把具体类拆成 interface + DefaultRenderEngine（顺带对齐 02 §2「对外暴露接口」）③fonts 从 PhotoInput 提升为 BatchJob 级（批级资产）
+- **回填**：06 §3 W4 ✅

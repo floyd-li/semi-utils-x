@@ -80,7 +80,7 @@
 | A1 | 事实（S2 已验证 2026-12-10） | `package:image` 4.13.1 JPEG 编码 12MP：q90 + 4:2:0 AOT 桌面中位 **523ms**（photo 类）/ 1087ms（纯噪声最坏），最贵配置 1827ms；`JpegChroma.yuv420` 支持 4:2:0（输出 SOF 实测 Y=2x2、Cb/Cr=1x1）；测于 i5-12400 · Windows 11 · AOT | `spike/bin/s2_jpeg_encode.dart`；预算 ≤ 3s 通过，原生编码预案不启用 |
 | A2 | 事实（S3 部分验证 2026-12-10） | Flutter 平台解码器可解 HEIC：**Android API 37（OPPO PKT110）4/4 样片通过**（iPhone×2 + Android heif + 合成）；**Windows host 意外可解**（Win11 26H2 + 系统 HEVC，flutter_tester）→ 语义修正：「视系统 HEVC 而定，失败降级」而非「必然不支持」；iOS/macOS（ImageIO）、Android API 26、Linux 未测（无环境，iOS 留 M3） | `spike/flutter_heic/`（integration_test + host test）；`heic_channel` 维持按需兜底定位 |
 | A3 | 事实（S4 已验证 2026-12-10） | `package:exif` 3.3.0 对 7 品牌样片关键字段读取率 **100%**，exiftool PrintConv 语义复刻一致率 **100%**（真值 = exiftool 13.67 同款调用）；但实测定稿 7 项 W2 落地要求（键名映射 4 处、三星 0x0100 写法、iPhone/富士/DJI 需 SOF 尺寸兑底、printable 格式不统一、Composite 派生陷阱、时区跟处理机本地、包维护停滞） | `spike/bin/s4_exif_coverage.dart`、`spike/README.md` S4 |
-| A4 | 假设 | 中端 Android 上 12MP 导出 ≤ 8s | Spike S1 实测 |
+| A4 | 部分事实（W4 2026-12-11） | 桌面 12MP 全链路 1127ms（预算 38%）；中端 Android 待真机（M3 集成测试） | `spike/fixtures/output/bench_report.json` |
 | A5 | 事实（S2 已验证 2026-12-10） | `Isolate.run` 中编码可行、无 dart:ui 依赖（photo 651ms / noise 1052ms，与主 isolate 相当） | `spike/bin/s2_jpeg_encode.dart` mode=isolate |
 | A6 | 假设 | `wechat_assets_picker` 在 Android 13+ 走系统 Photo Picker 免存储权限；iOS 走 PHPicker 免相册权限 | 插件文档 + M3 验证 |
 | A7 | 假设 | `gal` 在 Android/iOS 保存到相册仅需「添加」权限（iOS）或无需权限（Android 10+ 分区存储） | 插件文档 + M3 验证 |

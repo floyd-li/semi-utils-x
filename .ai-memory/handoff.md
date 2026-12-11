@@ -23,12 +23,19 @@
 - Noto Sans SC（OFL）+ Roboto 已入 assets/fonts 并注册
 - e2e 测试含 LENSMARK_DUMP=1 模式（dump rawRgba 供 SSIM）
 
-## W4 下一步（06 §3）
+## W4 已完成（2026-12-11）
 
-1. `lib/core/encode/`：JpegEncoder（Isolate + package:image，S2 已验证：q90/4:2:0、AOT 523ms）、PngEncoder（toByteData png）、EncodeSettings
-2. `lib/core/jobs/`：BatchJob（Init/Step/Poll/Cancel）、进度流、失败继续、结果汇总
-3. `lib/core/storage/` + OutputSink（桌面目录写出 / 移动相册+分享接口）
-4. 验证：解码/渲染/编码分段耗时基准（scripts/bench）；取消 ≤ 1 张内停止；批量并发（Isolate 编码池）
+- core/encode/（jpeg[Isolate 纯值闭包]/png/settings）+ core/jobs/（BatchJob 进度/取消/失败继续）+ core/storage/output_sink（冲突三策略）+ render_engine 接口化
+- 分段基准：12MP 1127ms 总（预算 38%）——bench_report.json 入库
+- M1 核心引擎 **W1–W4 全部完成**；M0 S1（dart:ui 渲染性能）实际已被 W3/W4 的端到端与基准覆盖（12MP 1127ms ≪ 3s 预算），A1/A4 桌面侧结论可回填
+
+## W5 下一步（06 §3，桌面 UI）
+
+1. `lib/design_system/`：Quiet Frame Token（04 §2 色彩/字体/形状）+ 基础组件
+2. `lib/app/`：MaterialApp + 主题（暗/亮跟随系统）+ go_router + ProviderScope
+3. 三栏布局：照片库（选择/拖放 desktop_drop/缩略图）+ 预览画布（缩放/对比）+ 检查器（模板库/布局/文字/外观/画面）+ 输出 Tab + 状态栏
+4. i18n 骨架（l10n.yaml + ARB zh/en）
+5. 验证：Widget 测试 + Golden 截图矩阵；桌面冒烟清单
 
 ## 关键文件
 

@@ -37,3 +37,19 @@ class ExifError implements Exception {
   String toString() =>
       'ExifError: $message${filePath != null ? ' ($filePath)' : ''}';
 }
+
+/// 写出失败（权限/磁盘/已存在/取消——02 §11：重试 / 更换位置 / 跳过 / 取消）。
+class OutputError implements Exception {
+  const OutputError(this.kind, {this.path, this.message});
+
+  final OutputErrorKind kind;
+  final String? path;
+  final String? message;
+
+  @override
+  String toString() =>
+      'OutputError: $kind${path != null ? ' ($path)' : ''}'
+      '${message != null ? ': $message' : ''}';
+}
+
+enum OutputErrorKind { permission, disk, exists, cancelled, io }
