@@ -144,6 +144,7 @@ class _PickStep extends ConsumerWidget {
         id: 'asset_${asset.id}_${DateTime.now().microsecondsSinceEpoch}',
         bytes: bytes,
         displayName: asset.title ?? 'photo_${asset.id}',
+        assetId: asset.id,
       ));
     }
     if (items.isNotEmpty) {
