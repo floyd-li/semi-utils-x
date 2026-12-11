@@ -1,0 +1,36 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "LensMark template (compatible with semi-utils)",
+  "description": "处理器节点数组；求值前文本可含 {{ }} 表达式（本 schema 描述求值后结构，表达式字段按其求值结果类型校验）",
+  "type": "array",
+  "minItems": 1,
+  "maxItems": 50,
+  "items": {
+    "type": "object",
+    "required": ["processor_name"],
+    "properties": {
+      "processor_name": {
+        "type": "string",
+        "enum": [
+          "alignment", "blur", "concat", "crop", "gradient_color", "image",
+          "margin", "margin_with_ratio", "multi_rich_text", "resize",
+          "rich_text", "rounded_corner", "shadow", "solid_color", "trim",
+          "watermark", "watermark_with_timestamp"
+        ]
+      },
+      "select": { "type": "string", "description": "JSON 数组的字符串（求值后解析；元素为非负整数）" },
+      "offsets": { "type": "string", "description": "JSON 嵌套数字列表的字符串（求值后解析）" },
+      "offset": { "type": "string", "description": "JSON 数字对的字符串 [x,y]，允许负值" },
+      "weights": { "type": "string", "description": "JSON 数字列表的字符串，允许负值" },
+      "font_path": {
+        "type": "string",
+        "pattern": "^(?!/)(?![A-Za-z]:)(?!.*(^|/)\\.\\.(/|$)).*$",
+        "description": "相对路径；拒绝绝对路径、盘符与 .. 段"
+      },
+      "path": { "$ref": "#/items/properties/font_path" },
+      "text": { "type": "string", "maxLength": 2000 },
+      "x": { "type": "object", "description": "LensMark 扩展命名空间（原版忽略未知键）" }
+    },
+    "additionalProperties": true
+  }
+}

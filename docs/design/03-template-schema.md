@@ -6,7 +6,7 @@
 ## 1. 兼容原则
 
 1. **数据模型不变**：模板 = 处理器节点数组；节点 = `processor_name` + 参数；参数字符串可含 `{{ 表达式 }}`。
-2. **求值时机不变**：整个模板文本先完成全部 `{{ }}` 求值，得到合法 JSON，再 `json.loads`；`select` / `offsets` / `offset` / `weights` 因此是"求值后再解析一次的 JSON 字符串"。渲染会去掉模板文本末尾单个换行（对齐 Jinja `keep_trailing_newline=false`，S5 实测）。
+2. **求值时机不变**：整个模板文本先完成全部 `{{ }}` 求值，得到合法 JSON，再 `json.loads`；`select` / `offsets` / `offset` / `weights` 因此是"求值后再解析一次的 JSON 字符串"（导入校验时含 `{{` 的值跳过静态检查，W1 实测修正）。渲染会去掉模板文本末尾单个换行（对齐 Jinja `keep_trailing_newline=false`，S5 实测）。
 3. **数值由处理器强制转换**：`getint` / `getenum` / `getcolor` 对字符串宽容（`"83"` → 83）。
 4. **扩展走 `x` 命名空间**：节点与顶层均可含 `"x": {...}`，原版忽略未知键；我们导出时把编辑器状态、版本、显示名放在 `x` 中。
 5. **安全优先**：表达式求值器不是 Jinja，不提供模板继承、宏、任意 Python 方法；仅支持 §3 文法。
@@ -193,6 +193,7 @@ filter       := default | replace | min | max | upper | lower | trim | length
 | 表达式静态检查：语法可解析、函数/过滤器在白名单 | 警告（渲染时再报） |
 | 路径参数：仅相对路径、无 `..`、解析后位于资源/用户目录内 | 拒绝该参数并置空（槽位留空） |
 | 限额：文本 ≤ 2,000 字符；`text_segments` ≤ 32 段；`select` 下标在合法范围 | 拒绝 |
+| 二次解析字段：含 `{{` 的值跳过静态检查（求值后保障）；`select` 为非负整数列表（负索引拒绝）；`weights`/`offset`/`offsets` 为数字（允许负值，原版实测使用） | 拒绝非法 JSON/非数字 |
 | 颜色可解析（名称/十六进制/元组） | 渲染时报 `TemplateError` |
 | 字体不存在 | 警告 + 回退字体（别名表 → Noto Sans SC） |
 

@@ -33,7 +33,7 @@ Spike 代码放 `spike/`（不进 `lib/`），结论回填 `01-tech-stack.md` §
 | Wave | 内容 | 依赖 | 验证（证据类型） |
 | --- | --- | --- | --- |
 | **W0** 工程初始化 | Flutter 工程（五端）、`analysis_options` 严格模式、FVM 锁版本、CI 骨架、`fixtures/` 原版 7 模板与合成样片 | M0 | `flutter analyze` 零警告；CI 三平台构建通过（命令 + 退出码）。**✅ 2026-12-10 本地全过**（analyze 零警告 / test 通过 / build apk --debug 成功；CI 待推送到 GitHub 后验证）；commit `558a075`（360 文件） |
-| **W1** 表达式与编解码 | `ExpressionEvaluator`、`TemplateJsonCodec`、`Validator`、JSON Schema | W0 | 单元测试：`fixtures/expressions.yaml` 全部用例；7 模板 round-trip 语义等价（测试报告） |
+| **W1** 表达式与编解码 | `ExpressionEvaluator`、`TemplateJsonCodec`、`Validator`、JSON Schema | W0 | 单元测试：`fixtures/expressions.yaml` 全部用例；7 模板 round-trip 语义等价（测试报告）。**✅ 2026-12-10 完成**：128/128 全绿（44 表达式用例 + 21 组渲染逐字节 = 原版 Jinja2 真值 + Codec/Validator/Schema）；实测修正：weights/offset 负数合法、含 `{{` 的二次解析字段跳过静态检查 |
 | **W2** EXIF 与资产 | `ExifReader`（JPEG/PNG）、`ExifNormalizer`、`exif_channel`（Kotlin/Swift）、`FontRepository`、`BrandLogoResolver` | W1 | 样片单元测试；集成测试（Android/iOS）读取 HEIC EXIF 字段（API 响应） |
 | **W3** 流水线与渲染 | `PipelineExecutor`、17 个处理器、`RenderEngine`（scale 感知）、文本/模糊/阴影校准 | W1, W2 | Golden：每处理器最小样例 + 7 模板 × 3 样片；SSIM ≥ 0.9（非文字区） |
 | **W4** 编码与任务 | `JpegEncoder`（Isolate）/ PNG、`BatchJob`（Init/Step/Poll/Cancel）、`OutputSink`（目录） | W3 | 单测 + 基准脚本输出（解码/渲染/编码分段耗时）；取消 ≤ 1 张内停止 |

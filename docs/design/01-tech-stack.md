@@ -118,6 +118,7 @@
 | 国际化 | 中/英 | **flutter gen_l10n（ARB）** | — | easy_localization | 官方工具链 |
 | 日志 | 调试与诊断 | **logger** + 文件滚动（桌面） | MIT | — | 不接第三方崩溃上报（隐私） |
 | 测试 | Golden / 集成 | **flutter_test**、**integration_test** | — | — | Golden 跨平台需 `flutter test --update-goldens` 分平台生成 |
+| 测试数据 | fixtures/expressions.yaml 读取 | **yaml**（dev-only，3.1.4，2026-08 更新） | BSD-3 | — | W1 引入：读测试向量；不进产物 |
 | 桌面窗口 | 尺寸/标题/最小尺寸 | **window_manager** | MIT | 自写通道 | 可选；Spike 评估必要性 |
 
 **明确不引入**：`freezed`/`json_serializable`（模板参数需保持动态 Map 兼容原版，代码生成收益低；领域模型手写 `copyWith` 即可）、`get_it`（Riverpod 已覆盖）、`dio`/任何网络库（C7）、`sentry`（隐私，后置）。

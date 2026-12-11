@@ -75,3 +75,11 @@
 - **验证**：`flutter analyze` 零警告 ✓；`flutter test` 1/1 ✓；`flutter build apk --debug` 119s 成功 ✓（CI 待推 GitHub 验证）
 - **坑**：①flutter 工具会自动往 analysis_options 追加 analyzer 段（duplicate key parse error）——改完必须重跑 analyze ②**Flutter 3.47+ `flutter/material.dart` 已弃用 → `material_ui` 包**（模板 pubspec 自带依赖，import 要改）③主工程 gradle.properties 也要锁 JDK21+小内存 ④deprecated lint（unnecessary_await_in_return）直接删 ⑤依赖排序（sort_pub_dependencies）会咬模板的默认顺序
 - **遗留**：applicationId `io.github.lensmark` 无 owner 段（发布前定，README 启动信息表待更新）；iOS/macOS/Linux 构建未本机验证（CI 验）；S1 悬挂；`<owner>` 待用户 GitHub 用户名
+
+## [W1] 表达式与编解码 — 完成（128/128 全绿）
+- **动作**：core/errors.dart（TemplateError 带 node/slot/offset）；model.dart（薄模型动态 Map）；expressions/ 六文件（value/lexer/parser/env/evaluator/methods/filters，auto_logo 改 **Env 注入 LogoAsset 清单**，零 I/O）；expressions.dart 公共 API（evaluate/renderTemplate，长度 1024/深度 32/语句块拒绝）；json_codec.dart；validator.dart；assets/schema/template.schema.json
+- **测试**：expressions_test（44 yaml 用例+5 renderTemplate 语义）、round_trip_test（7 模板×3 context 渲染逐字节=原版真值 21 组 + Codec 语义等价 + Validator 无误杀 + F6 渲染合法 21 组）、validator_test（16 安全向量+7 边界）、codec_test（4 结构错误+4 语义）→ 128/128；analyze 零警告
+- **fixtures**：expressions.yaml（44 用例手写规格化——S5/S7 语义）、expected_render/（21 真值）、security/（16 向量）；新依赖 yaml 3.1.4（dev-only，BSD-3，2026-08 发布，01 §4 已更新）
+- **实测修正（已回填 03）**：①原版尼康/背景模糊模板 weights=[100,-100]、offset=[0,-vh(3)] 用负数 → 「非负列表」规则过严误杀，改为 select 非负整数/其余数字（可负）②含 {{ 的二次解析字段（offsets="{{[[0,0],[vh(5)]]}}"）求值前非 JSON → 导入校验跳过
+- **教训**：①**test/group 注册发生在收集阶段——夹具必须同步读取，setUpAll 延迟填充会导致循环注册 0 个测试且静默通过**（连续踩 2 次！「用例数量覆盖」测试会掩盖）②YAML 双引号里 `\\` 是转义——表达式含反斜杠要写 `\\\\` ③把「重写」当「修补」用——缩进乱时直接重写文件更快
+- **回填**：06 §3 W1 ✅；03 §1.2 + 导入校验表（负数/{{ 跳过）；01 §4（yaml）
