@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../design_system/tokens.dart';
+import '../editor/visual_editor.dart';
 import '../state.dart';
 import '../template_library_widget.dart';
 import 'output_settings_tab.dart';
@@ -19,6 +20,7 @@ class InspectorPane extends ConsumerStatefulWidget {
 
 class _InspectorPaneState extends ConsumerState<InspectorPane> {
   int _tab = 0;
+  int _mode = 0; // 模板编辑模式：0 可视化 / 1 JSON
   static const double _editorExpandedHeight = 280;
 
   @override
@@ -51,15 +53,52 @@ class _InspectorPaneState extends ConsumerState<InspectorPane> {
                           selectedName: selection?.name),
                     ),
                     const Divider(height: 1),
-                    const SizedBox(
+                    SizedBox(
                       height: _editorExpandedHeight,
-                      child: TemplateJsonEditor(),
+                      child: _mode == 0
+                          ? const VisualEditor()
+                          : const TemplateJsonEditor(),
+                    ),
+                    // 可视化 | JSON 模式切换
+                    Container(
+                      decoration: BoxDecoration(
+                        border: Border(top: BorderSide(color: scheme.outlineVariant)),
+                      ),
+                      child: Row(
+                        children: [
+                          _modeHeader(context, 0, '可视化'),
+                          _modeHeader(context, 1, 'JSON'),
+                        ],
+                      ),
                     ),
                   ],
                 )
               : const OutputSettingsTab(),
         ),
       ],
+    );
+  }
+
+  Widget _modeHeader(BuildContext context, int index, String label) {
+    final scheme = Theme.of(context).colorScheme;
+    final selected = _mode == index;
+    return Expanded(
+      child: InkWell(
+        onTap: () => setState(() => _mode = index),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          alignment: Alignment.center,
+          color: selected ? scheme.primary.withValues(alpha: 0.08) : null,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: QfTypography.captionSize,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.normal,
+              color: selected ? scheme.primary : scheme.onSurface.withValues(alpha: 0.6),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
