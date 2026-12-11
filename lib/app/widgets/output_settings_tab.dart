@@ -44,10 +44,11 @@ class OutputSettingsTab extends ConsumerWidget {
           const SizedBox(height: QfSpacing.lg),
           _SectionLabel('质量（${state.settings.quality}）'),
           Slider(
-            value: state.settings.quality.toDouble(),
-            min: 40,
+            value: state.settings.quality.clamp(0, 100).toDouble(),
+            min: 0,
             max: 100,
-            divisions: 60,
+            divisions: 100,
+            label: '${state.settings.quality}',
             onChanged: (v) => ref
                 .read(exportSettingsProvider.notifier)
                 .setQuality(v.round()),
@@ -59,7 +60,7 @@ class OutputSettingsTab extends ConsumerWidget {
             value: state.settings.chroma420,
             onChanged: (v) => ref
                 .read(exportSettingsProvider.notifier)
-                .setQuality(state.settings.quality),
+                .setChroma420(v ?? state.settings.chroma420),
             controlAffinity: ListTileControlAffinity.leading,
           ),
         ],

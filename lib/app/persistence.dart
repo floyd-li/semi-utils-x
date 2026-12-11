@@ -101,6 +101,9 @@ class AppPersistence {
     ];
     final photos = <PhotoItem>[];
     var currentAssetId = sp.getString(_kCurrent);
+    if (currentAssetId != null && currentAssetId.isEmpty) {
+      currentAssetId = null; // 空串脏数据（历史写入）当 null 处理
+    }
     for (final r in records) {
       try {
         final asset = await AssetEntity.fromId(r.assetId);

@@ -11,9 +11,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wechat_assets_picker/wechat_assets_picker.dart';
 
+import '../../core/encode/encode_settings.dart';
 import '../../core/storage/template_library.dart';
 import '../../design_system/tokens.dart';
 import '../../design_system/widgets.dart';
+import 'export_state.dart';
 import 'preview_controller.dart';
 import 'state.dart';
 import 'template_library_widget.dart';
@@ -205,8 +207,21 @@ class _PickStep extends ConsumerWidget {
     if (items.isNotEmpty) {
       ref.read(photoLibraryProvider.notifier).addAll(items);
       ref.read(currentPhotoProvider.notifier).select(items.first.id);
+      // 选片完成即默认选中模板（选片→导出直通路径也有模板可用）
+      await ensureTemplateSelected(ref);
     }
   }
+}
+
+/// 默认选中第一个内置模板（零配置出图）。幂等：已有选中则跳过。
+Future<void> ensureTemplateSelected(WidgetRef ref) async {
+  if (ref.read(templateSelectionProvider) != null) return;
+  final entries = await ref.read(builtInTemplatesProvider.future);
+  if (entries.isEmpty) return;
+  if (ref.read(templateSelectionProvider) != null) return;
+  ref.read(templateSelectionProvider.notifier).select(
+        TemplateSelection(name: entries.first.name, json: entries.first.json),
+      );
 }
 
 /// 步骤 2：真渲染预览（120ms 防抖 → RenderEngine）+ 模板选择。
@@ -225,15 +240,7 @@ class _EditStepState extends ConsumerState<_EditStep> {
     // listen → renderNow 调度）。无默认选中时 renderNow 会因 template==null
     // 空态返回，而空态满足 loading 语义 → UI 永远转圈（真机实测 bug）
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      if (ref.read(templateSelectionProvider) == null) {
-        final entries = await ref.read(builtInTemplatesProvider.future);
-        if (entries.isNotEmpty && ref.read(templateSelectionProvider) == null) {
-          ref.read(templateSelectionProvider.notifier).select(
-                TemplateSelection(name: entries.first.name, json: entries.first.json),
-              );
-          return; // select 已触发 listen → renderNow
-        }
-      }
+      await ensureTemplateSelected(ref);
       unawaited(ref.read(previewRenderProvider.notifier).renderNow());
     });
   }
@@ -309,14 +316,72 @@ class _ExportStep extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
+    final settings = ref.watch(exportSettingsProvider).settings;
+    final photos = ref.watch(photoLibraryProvider);
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // 图片质量（JPEG；0-100，导出前可调）
+          SizedBox(
+            width: 280,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  settings.format == OutputFormat.jpeg
+                      ? '图片质量（${settings.quality}）'
+                      : '格式：PNG（无损，无质量选项）',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: QfTypography.captionSize,
+                    color: scheme.onSurface.withValues(alpha: 0.7),
+                  ),
+                ),
+                if (settings.format == OutputFormat.jpeg)
+                  Slider(
+                    value: settings.quality.clamp(0, 100).toDouble(),
+                    min: 0,
+                    max: 100,
+                    divisions: 100,
+                    label: '${settings.quality}',
+                    onChanged: (v) => ref
+                        .read(exportSettingsProvider.notifier)
+                        .setQuality(v.round()),
+                  ),
+                const SizedBox(height: QfSpacing.xs),
+                // 格式切换（轻量 SegmentedControl）
+                SegmentedButton<OutputFormat>(
+                  segments: const [
+                    ButtonSegment(
+                        value: OutputFormat.jpeg,
+                        label: Text('JPEG', style: TextStyle(fontSize: 12))),
+                    ButtonSegment(
+                        value: OutputFormat.png,
+                        label: Text('PNG', style: TextStyle(fontSize: 12))),
+                  ],
+                  selected: {settings.format},
+                  showSelectedIcon: false,
+                  style: const ButtonStyle(
+                    visualDensity: VisualDensity.compact,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onSelectionChanged: (s) => ref
+                      .read(exportSettingsProvider.notifier)
+                      .setFormat(s.first),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: QfSpacing.lg),
           FilledButton.icon(
-            onPressed: () => showExportDialog(context, ref),
+            onPressed: photos.isEmpty
+                ? null
+                : () => showExportDialog(context, ref),
             icon: const Icon(Icons.ios_share),
-            label: const Text('开始导出'),
+            label: Text(
+                photos.isEmpty ? '先回选片添加照片' : '开始导出（${photos.length} 张）'),
           ),
           const SizedBox(height: QfSpacing.md),
           Text(

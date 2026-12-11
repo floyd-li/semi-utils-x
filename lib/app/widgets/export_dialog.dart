@@ -109,11 +109,16 @@ class _ExportDialogState extends ConsumerState<_ExportDialog> {
   Widget _buildProgress(ExportRunState runState) {
     final p = runState.progress;
     if (p == null) {
-      return const Center(
-          child: Padding(
-        padding: EdgeInsets.all(QfSpacing.lg),
-        child: CircularProgressIndicator(),
-      ));
+      // 首张 progress 回调前（字体装载/首帧解码）：不确定进度条 + 状态文案
+      return const Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          LinearProgressIndicator(),
+          SizedBox(height: QfSpacing.md),
+          Text('准备中…', style: TextStyle(fontSize: QfTypography.bodySize)),
+        ],
+      );
     }
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -126,15 +131,26 @@ class _ExportDialogState extends ConsumerState<_ExportDialog> {
         const SizedBox(height: QfSpacing.md),
         QfProgressBar(value: p.fraction),
         const SizedBox(height: QfSpacing.sm),
-        Text(
-          p.phaseLabel,
-          style: TextStyle(
-            fontSize: QfTypography.captionSize,
-            color: Theme.of(context)
-                .colorScheme
-                .onSurface
-                .withValues(alpha: 0.6),
-          ),
+        Row(
+          children: [
+            Text(
+              p.phaseLabel,
+              style: TextStyle(
+                fontSize: QfTypography.captionSize,
+                color: Theme.of(context)
+                    .colorScheme
+                    .onSurface
+                    .withValues(alpha: 0.7),
+              ),
+            ),
+            const Spacer(),
+            Text(
+              '${(p.fraction * 100).round()}%',
+              style: const TextStyle(
+                  fontSize: QfTypography.captionSize,
+                  fontWeight: FontWeight.w600),
+            ),
+          ],
         ),
       ],
     );

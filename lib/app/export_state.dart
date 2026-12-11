@@ -50,6 +50,9 @@ class ExportSettingsNotifier extends Notifier<ExportSettingsState> {
   void setQuality(int quality) => state =
       state.copyWith(settings: state.settings.copyWith(quality: quality));
 
+  void setChroma420(bool v) => state =
+      state.copyWith(settings: state.settings.copyWith(chroma420: v));
+
   void setMaxEdge(int? edge) =>
       state = state.copyWith(settings: state.settings.copyWith(maxEdge: edge));
 
