@@ -29,13 +29,34 @@
 - 分段基准：12MP 1127ms 总（预算 38%）——bench_report.json 入库
 - M1 核心引擎 **W1–W4 全部完成**；M0 S1（dart:ui 渲染性能）实际已被 W3/W4 的端到端与基准覆盖（12MP 1127ms ≪ 3s 预算），A1/A4 桌面侧结论可回填
 
-## W5 下一步（06 §3，桌面 UI）
+## 已完成 Wave（2026-12-10/11 全景）
 
-1. `lib/design_system/`：Quiet Frame Token（04 §2 色彩/字体/形状）+ 基础组件
-2. `lib/app/`：MaterialApp + 主题（暗/亮跟随系统）+ go_router + ProviderScope
-3. 三栏布局：照片库（选择/拖放 desktop_drop/缩略图）+ 预览画布（缩放/对比）+ 检查器（模板库/布局/文字/外观/画面）+ 输出 Tab + 状态栏
-4. i18n 骨架（l10n.yaml + ARB zh/en）
-5. 验证：Widget 测试 + Golden 截图矩阵；桌面冒烟清单
+| Wave | 内容 | 证据（commit） |
+| --- | --- | --- |
+| W0 | 五端骨架/严格模式/CI 骨架 | 558a075 |
+| W1 | 表达式求值器/Codec/Validator（128 测） | d2f50dc |
+| W2 | EXIF 归一化/尺寸兜底/字体别名/Logo（101 字段=exiftool） | 2ebc7b5 |
+| W3 | 17 处理器 + 端到端 7/7 + SSIM 7/7 ≥0.9 | 27c1d9f/a290c85/0d25bff |
+| W4 | JPEG(Isolate)/PNG/BatchJob/OutputSink + 基准 38% 预算 | bb55d5a |
+| W5 | Quiet Frame 设计系统 + 三栏桌面壳 + 导出流 + 真渲染预览 | 37d29a2/6ed2079 |
+| W6 部分 | 移动三步流 + 断点分发 + AssetPicker（material 子树隔离） | 8193c48 |
+| W7 部分 | JSON 编辑器 + 用户模板库 | 9bffd38 |
+| W8 部分 | 用户 README + Android release APK + lint 归零 | 4c7e9ce/5b69c0b |
+
+## W6/W7/W8 剩余（按优先级）
+
+1. W6 真机：gal 保存相册 + share_plus 分享接线（导出结果页）；生命周期持久化；集成测试（S3 环境，OPPO 已接）
+2. W7 可视化编辑器：SlotGrid/TextSegmentList/VariablePicker/ColorField（04 §2.5）；撤销重做栈
+3. W8 收尾：五端打包 CI（GitHub Actions 实跑）/商店清单/i18n zh+en（flutter_localizations）/应用图标/README 截图
+4. M0 S1 补测（Visual Studio → Windows 桌面构建后 S1 数字并入 01 §3.4）
+
+## 关键环境/坑备忘
+
+- FVM Flutter 3.50.2；Android 构建 JDK21（android/gradle.properties org.gradle.java.home）+ **kotlin.incremental=false**（缓存锁）
+- `NO_PROXY=localhost` 必须设（flutter test WebSocket）；console GBK → 输出重定向文件 + python 双编码读
+- material_ui（桌面壳）与 flutter/material（移动子树/wechat picker）**两棵 MaterialApp 子树隔离**——AppBar/Localizations 类型不同源
+- flutter_test 跨测试 rootBundle 顺序污染 → FutureProvider overrideWith 注入
+- MaskFilter（alpha 蒙版）≠ ImageFilter（像素内容）——整图模糊必须后者
 
 ## 关键文件
 
