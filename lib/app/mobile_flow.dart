@@ -84,9 +84,10 @@ class _PickStep extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.all(QfSpacing.lg),
           child: FilledButton.icon(
-            onPressed: photos.isEmpty ? () => _pick(context, ref) : null,
+            // 始终可用：队列非空时作为追加入口（W6 真机反馈）
+            onPressed: () => _pick(context, ref),
             icon: const Icon(Icons.photo_library_outlined),
-            label: const Text('从相册选择'),
+            label: Text(photos.isEmpty ? '从相册选择' : '继续添加照片'),
           ),
         ),
         Expanded(
