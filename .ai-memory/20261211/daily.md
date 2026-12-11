@@ -61,3 +61,22 @@
 - **bug1（模板选择无效果）**：MobileFlow._EditStep 只显示原图（Image.memory）没接渲染引擎 → 接 previewRenderProvider（真渲染 + 错误卡 + 渲染中指示）；顺带修 preview_controller 缺 provider 声明 + 同目录 import 误写 ../
 - **bug2（导出转圈）**：EncodeSettings.maxEdge 默认 null → 相册原图 12-48MP 全分辨率跑流水线，Picture.toImage 在 MTK+Impeller 大图挂死 → 默认 4096 + renderToImage 30s 超时保护（TimeoutException）+ export 分段耗时日志（debugPrint export|stage|+ms）
 - **待用户操作**：权限对话框授权 → 选照片 → 编辑页看渲染 → 换模板 → 导出计时
+
+## [真机验证 W6] 第三轮修复：HEIC 挂死防护（cb5e872）
+- **现象**：真机相册 HEIC 照片（OPPO 默认存储格式）进渲染链路挂死
+- **根因**：HEIC 字节（ISO BMFF 容器）进 package:exif 的 JPEG 解析器会挂死（不是抛异常，是永不返回）
+- **修复**：① detectContainer 魔数检测（JPEG/PNG/HEIF brand heic/heix/hevc/mif1/msf1，大小写不敏感）② render engine HEIC 分流 → 空 EXIF（模板变量走 default；ExifChannel 平台通道契约已备，实现属后续）③ EXIF 解析 15s / 解码 30s 超时兑底 ④ 预览 maxEdge=2048 解码级限边（导出仍为设置值）
+- **教训**：**第三方解析器对不支持容器可能挂死而非报错**——入口处必须先验容器魔数；超时保护是挂在纯 Dart 同步解析循环上的唯一保险
+- **测试**：detectContainer 单测 +6（244/244 全绿）；HEIC 解码分支 flutter_tester 无法确定性覆盖（真机已验证）
+- **注意**：HEIC 照片当前预览/导出可用（解码走 Impeller/Skia 原生硬解）但 EXIF 变量（Make/Model/焦距）走 default——ExifChannel 平台通道实现后才能显示真实 EXIF
+
+## [真机调试 W6] 「渲染中」永转与导出冻结 —— 两个状态机 bug（fd7b85e）
+- **现象**：编辑页永远转圈「渲染中…」；导出对话框打开后永远转圈。曾误判为 HEIC 解码挂死/超时失效
+- **定位手段**：flutter run --debug 附加（FIFO 管道持 stdin 支持热重载 R/r）→ Dart VM Service getVM/getStack → 分段日志热重载注入 → 真实根因浮出
+- **bug A（编辑页永转）**：TemplateSelection 初始 null → renderNow 空态返回（PreviewState() 恰好满足 loading==true）→ UI 把「未选模板」当渲染中。修复：_EditStep initState 默认选中第一个内置模板 + 预览区区分 template==null（引导选模板）与渲染中
+- **bug B（导出冻结）**：_ExportDialog.initState 同步 runExport → reset() 改 provider → Riverpod「widget tree building 期间修改 provider」未捕获异常（365 帧栈）。修复：postFrameCallback 延后一帧启动（桌面共用组件同享）
+- **教训**：①AsyncValue 三态设计里「空态」和「loading」容易混为一个 UI——语义上必须拆开 ②initState 里禁同步改 provider（Riverpod 铁律），postFrameCallback 是标准出口 ③「转圈」不等于「在工作」——先验证下游函数是否真的被调用（分段日志）再怀疑挂死 ④uiautomator 对 Flutter 视图 dump 不可靠，tap 坐标要靠截图映射 ×dpr
+- **环境坑**：①flutter_tester WebSocket 被代理劫持——不只 NO_PROXY，要 unset http_proxy/https_proxy 全家 ②Windows 下 flutter run 无 SIGUSR1——热重载用 mkfifo+tail -f 管道持 stdin 发 r/R ③HTTP 直调 reloadSources 缺 kernel 编译服务不可行（必须走 flutter_tools）
+- **真机实测（OPPO PKT110，JPEG 照片 5.8MB 8168×4402）**：字体装载 4 个 OK；解码 4-99ms；预览渲染端到端 99-161ms；换模板即时重渲 99ms；导出 1 张 996ms（渲染 156ms+编码 683ms）→ 产物 IMG_..._wm.jpg 4096×2201 SOF0（maxEdge=4096 + {stem}_wm 命名验证）；244/244 全绿
+- **picker 附带发现**：①Glide 对部分资源 setDataSource failed 0xFFFFFFEA（HEIC 缩略图请求失败，异步不阻塞流程，待跟进）②「从相册选择」按钮 photos 非空后禁用——想追加照片无入口（产品问题，待议）
+- **待验证**：HEIC 照片端到端（detectContainer 已单测，真机选 HEIC 照实测未做）；gal 保存相册/share_plus 分享仍待接线
