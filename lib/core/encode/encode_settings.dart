@@ -2,8 +2,8 @@
 
 enum OutputFormat { jpeg, png }
 
-extension OutputFormatDefault on OutputFormat {
-  String get extension => switch (this) {
+extension OutputFormatFileExt on OutputFormat {
+  String get fileExt => switch (this) {
         OutputFormat.jpeg => 'jpg',
         OutputFormat.png => 'png',
       };

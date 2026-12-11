@@ -21,6 +21,14 @@ class JobProgress {
   final int total;
   final String name;
   final JobPhase phase;
+
+  double get fraction => total == 0 ? 0 : current / total;
+
+  String get phaseLabel => switch (phase) {
+        JobPhase.rendering => '渲染中',
+        JobPhase.encoding => '编码中',
+        JobPhase.writing => '写出中',
+      };
 }
 
 class PhotoInput {

@@ -8,6 +8,7 @@ import '../core/storage/template_library.dart';
 import '../design_system/tokens.dart';
 import '../design_system/widgets.dart';
 import 'state.dart';
+import 'widgets/export_dialog.dart';
 import 'widgets/inspector_pane.dart';
 import 'widgets/photo_library_pane.dart';
 import 'widgets/preview_pane.dart';
@@ -85,6 +86,12 @@ class AppToolbar extends ConsumerWidget {
           const SizedBox(width: QfSpacing.xl),
           const _TemplatePicker(),
           const Spacer(),
+          AppButton(
+            label: '导出',
+            icon: Icons.ios_share,
+            onPressed: () => showExportDialog(context, ref),
+          ),
+          const SizedBox(width: QfSpacing.lg),
           const _ThemeToggle(),
         ],
       ),

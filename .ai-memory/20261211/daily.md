@@ -26,3 +26,9 @@
 - **测试**：shell_test 4（override 注入模板数据）+ widget_test 重写 → 231/231
 - **大坑（重要）**：**flutter_test 中跨测试的 rootBundle asset 加载顺序污染**——第一个测试后，后续测试的 rootBundle.loadString 永不完成（fake async 下平台通道真异步被吞）。解法：模板加载改 **FutureProvider + 测试 overrideWith 注入**（Riverpod 正统），不再依赖 initState 异步。另：①TabBarView 动画导致 pumpAndSettle 超时 → 自定义 Tab 头 ②material_ui 的 MaterialApp/ThemeData 是独立类型，须全套 import material_ui（main/theme/测试一致）③flutter_test 的 view.physicalSize 需 Size（dart:ui）+ reset ④console GBK：测试输出重定向到文件后 python 双编码解码读取
 - **回填**：无（新 UI 代码）
+
+## [W5-B2] 导出流与真渲染预览 — 完成（231 全绿）
+- **动作**：export_state（设置/运行 Notifier）、export_controller（runExport 编排 BatchJob + SharedRender 单例惰性字体装载）、output_settings_tab（格式/质量/边长/冲突/目录 + file_selector 目录选择）、export_dialog（进度/结果/取消）、toolbar 导出按钮、status_bar 进度条、preview_controller（120ms 防抖 → RenderEngine → AsyncValue 三态）+ preview_pane 真渲染（RawImage + ErrorCard）
+- **测试**：231/231（shell_test override 注入根治 asset 顺序污染）
+- **大坑**：①**flutter_test 跨测试 rootBundle 顺序污染**（首个测试后 asset 加载永不完成）→ FutureProvider + overrideWith 注入根治 ②MaskFilter vs ImageFilter（W3 已修，B2 复发排查 30 分钟——Golden 基线要随实现更新）③Isolate.run 闭包捕获 ui.Image → unsendable（提取纯值）④extension 成员不能叫 extension（关键字）⑤material_ui 独立 ThemeData 类型——全套 import 统一 ⑥pumpAndSettle 遇持续动画（InkSparkle）超时 → 移除 splashFactory 或固定 pump
+- **架构决策**：RenderEngine 拆 interface（02 §2 对外接口约定）；SharedRender 单例惰性初始化（字体装载不阻塞启动）；fonts 提升为 BatchJob 级

@@ -1,5 +1,4 @@
-// 检查器面板（04 §3 右栏 340px）：Tab 模板 | 输出。
-// B1 骨架：模板 Tab = 内置模板库列表（选择即切换）；输出 Tab = 格式/质量占位。
+// 检查器面板（04 §3 右栏 340px）：Tab 模板 | 输出（自定义切换）。
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,65 +6,75 @@ import 'package:material_ui/material_ui.dart';
 import '../../design_system/tokens.dart';
 import '../state.dart';
 import '../template_library_widget.dart';
+import 'output_settings_tab.dart';
 
-class InspectorPane extends ConsumerWidget {
+class InspectorPane extends ConsumerStatefulWidget {
   const InspectorPane({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final selection = ref.watch(templateSelectionProvider);
-    return DefaultTabController(
-      length: 2,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const TabBar(
-            tabs: [Tab(text: '模板'), Tab(text: '输出')],
-            indicatorSize: TabBarIndicatorSize.tab,
-          ),
-          Expanded(
-            child: TabBarView(
-              children: [
-                TemplateLibraryWidget(
-                  selectedName: selection?.name,
-                ),
-                const _OutputTab(),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  ConsumerState<InspectorPane> createState() => _InspectorPaneState();
 }
 
-class _OutputTab extends StatelessWidget {
-  const _OutputTab();
+class _InspectorPaneState extends ConsumerState<InspectorPane> {
+  int _tab = 0;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.all(QfSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            '导出设置',
-            style: TextStyle(
-              fontSize: QfTypography.headingSize,
-              fontWeight: FontWeight.w600,
+    final selection = ref.watch(templateSelectionProvider);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Tab 头（SegmentedControl 视觉）
+        Container(
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: scheme.outlineVariant),
             ),
           ),
-          const SizedBox(height: QfSpacing.md),
-          Text(
-            '格式 / 质量 / 命名 / 位置 — W5 B2 接线',
+          child: Row(
+            children: [
+              _tabHeader(context, 0, '模板'),
+              _tabHeader(context, 1, '输出'),
+            ],
+          ),
+        ),
+        Expanded(
+          child: _tab == 0
+              ? TemplateLibraryWidget(selectedName: selection?.name)
+              : const OutputSettingsTab(),
+        ),
+      ],
+    );
+  }
+
+  Widget _tabHeader(BuildContext context, int index, String label) {
+    final scheme = Theme.of(context).colorScheme;
+    final selected = _tab == index;
+    return Expanded(
+      child: InkWell(
+        onTap: () => setState(() => _tab = index),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: QfSpacing.md),
+          decoration: selected
+              ? BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(color: scheme.primary, width: 2),
+                  ),
+                )
+              : null,
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: QfTypography.bodySize,
-              color: scheme.onSurface.withValues(alpha: 0.6),
+              fontSize: QfTypography.labelSize,
+              fontWeight: FontWeight.w500,
+              color: selected
+                  ? scheme.primary
+                  : scheme.onSurface.withValues(alpha: 0.7),
             ),
           ),
-        ],
+        ),
       ),
     );
   }

@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../design_system/tokens.dart';
-import '../state.dart';
+import '../../design_system/widgets.dart';
+import '../export_state.dart';
+import '../state.dart' as app;
 
 class StatusBar extends ConsumerWidget {
   const StatusBar({super.key});
@@ -12,8 +14,11 @@ class StatusBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
-    final photos = ref.watch(photoLibraryProvider);
-    final template = ref.watch(templateSelectionProvider);
+    final photos = ref.watch(app.photoLibraryProvider);
+    final template = ref.watch(app.templateSelectionProvider);
+    final run = ref.watch(exportRunProvider);
+    final running = run.running;
+    final progress = run.progress;
 
     return Container(
       height: 28,
@@ -21,12 +26,17 @@ class StatusBar extends ConsumerWidget {
       child: Row(
         children: [
           Text(
-            '就绪',
+            running ? '导出中…' : '就绪',
             style: TextStyle(
               fontSize: QfTypography.captionSize,
               color: scheme.onSurface.withValues(alpha: 0.6),
             ),
           ),
+          const SizedBox(width: QfSpacing.lg),
+          if (running && progress != null) ...[
+            const Expanded(child: QfProgressBar(value: null)),
+            const SizedBox(width: QfSpacing.lg),
+          ],
           const Spacer(),
           Text(
             '${photos.length} 张 · 模板：${template?.name ?? '未选择'}',

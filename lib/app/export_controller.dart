@@ -1,0 +1,112 @@
+// 导出控制器：UI 意图 → RenderEngine/BatchJob/OutputSink 编排。
+// SharedRender：应用级共享渲染资源（预览与导出共用——C3 WYSIWYG），
+// 惰性初始化（字体装载触发系统字体通知，不在应用启动路径上）。
+
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/encode/encode_settings.dart';
+import '../core/exif/exif_reader.dart';
+import '../core/fonts/font_repository.dart';
+import '../core/jobs/batch_job.dart';
+import '../core/jobs/job_models.dart';
+import '../core/pipeline/pipeline_executor.dart';
+import '../core/pipeline/processor.dart';
+import '../core/pipeline/processors.dart';
+import '../core/render/render_engine.dart';
+import '../core/storage/output_sink.dart';
+import 'export_state.dart';
+import 'state.dart';
+
+/// 共享渲染资源（单例语义；首次访问初始化）。
+class SharedRender {
+  SharedRender._();
+  static final SharedRender instance = SharedRender._();
+
+  late final RenderEngine engine;
+  late final FontRepository fonts;
+  bool _ready = false;
+  final Completer<void> _readyCompleter = Completer<void>();
+
+  Future<void> ensureReady() async {
+    if (_ready) return;
+    if (!_readyCompleter.isCompleted) {
+      final fonts = FontRepository();
+      for (final spec in FontRepository.builtIn) {
+        try {
+          final data = await rootBundle.load(spec.assetPath);
+          await fonts.load(spec.family,
+              data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
+        } catch (_) {
+          // 字体缺失不阻塞（回退字体兜底）
+        }
+      }
+      engine = DefaultRenderEngine(
+        executor: PipelineExecutor(ProcessorRegistry(allProcessors)),
+        exifReader: const ExifReader(),
+      );
+      this.fonts = fonts;
+      _ready = true;
+      _readyCompleter.complete();
+    }
+    return _readyCompleter.future;
+  }
+}
+
+/// 默认输出目录（未设置时）：系统临时目录下 LensMark/（后续换 path_provider
+/// 应用文档目录）。
+String defaultOutputDir() =>
+    '${Directory.systemTemp.path}${Platform.pathSeparator}LensMark';
+
+/// 组装并执行导出（导出对话框「开始」调用）。
+Future<JobSummary> runExport(WidgetRef ref,
+    {required String templateJson}) async {
+  final photos = ref.read(photoLibraryProvider);
+  final exportState = ref.read(exportSettingsProvider);
+  final runNotifier = ref.read(exportRunProvider.notifier)..reset();
+  await SharedRender.instance.ensureReady();
+
+  final dirPath = exportState.outputDir ?? defaultOutputDir();
+  final sink = DirectoryOutputSink(
+    Directory(dirPath),
+    strategy: exportState.strategy,
+    extension: exportState.settings.format.fileExt,
+  );
+
+  final job = BatchJob(
+    engine: SharedRender.instance.engine,
+    sink: sink,
+    fonts: SharedRender.instance.fonts,
+    settings: exportState.settings,
+  );
+  ref.read(activeJobProvider.notifier).set(job);
+
+  final summary = await job.run(
+    [
+      for (final p in photos)
+        PhotoInput(
+          bytes: p.bytes,
+          displayName: p.displayName,
+          filePath: p.filePath,
+        ),
+    ],
+    templateJson,
+    onProgress: runNotifier.setProgress,
+  );
+  runNotifier.setSummary(summary);
+  return summary;
+}
+
+/// 当前运行中的任务（状态栏取消按钮用）。
+class ActiveJobNotifier extends Notifier<BatchJob?> {
+  @override
+  BatchJob? build() => null;
+
+  void set(BatchJob? job) => state = job;
+}
+
+final activeJobProvider =
+    NotifierProvider<ActiveJobNotifier, BatchJob?>(ActiveJobNotifier.new);

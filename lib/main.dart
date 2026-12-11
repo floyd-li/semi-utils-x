@@ -1,5 +1,5 @@
 // LensMark 应用入口：Riverpod + Quiet Frame 主题 + 桌面壳。
-// 移动三步流（< 800px）随 W6 接入；当前断点仅区分检查器显隐。
+// 共享渲染资源（字体/引擎）在首次导出时惰性初始化（export_controller）。
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
