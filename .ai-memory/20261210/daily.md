@@ -83,3 +83,10 @@
 - **实测修正（已回填 03）**：①原版尼康/背景模糊模板 weights=[100,-100]、offset=[0,-vh(3)] 用负数 → 「非负列表」规则过严误杀，改为 select 非负整数/其余数字（可负）②含 {{ 的二次解析字段（offsets="{{[[0,0],[vh(5)]]}}"）求值前非 JSON → 导入校验跳过
 - **教训**：①**test/group 注册发生在收集阶段——夹具必须同步读取，setUpAll 延迟填充会导致循环注册 0 个测试且静默通过**（连续踩 2 次！「用例数量覆盖」测试会掩盖）②YAML 双引号里 `\\` 是转义——表达式含反斜杠要写 `\\\\` ③把「重写」当「修补」用——缩进乱时直接重写文件更快
 - **回填**：06 §3 W1 ✅；03 §1.2 + 导入校验表（负数/{{ 跳过）；01 §4（yaml）
+
+## [W2] EXIF 与资产 — 完成（JPEG/PNG 侧，157 全绿）
+- **动作**：core/exif/ 五文件（image_size[SOF+PNG IHDR]、exif_tool_keys[S4 映射表+别名键]、exif_normalizer[PrintConv 格式化+2^x 整数/分数分离]、focal_35mm[计算公式]、exif_reader[编排]）；core/fonts/（font_repository + font_alias[普惠体→NotoSansSC]）；core/logos/brand_logo_resolver（Make 匹配→LogoAsset→ExpressionEnv 衔接）；platform/exif_channel.dart（HEIC 契约，实现 W6）；errors.dart 补 ExifError
+- **测试**：157/157 全绿（analyze 零告警）——exif_reader_test 7 样片 **101/101 字段一致**（宽于 S4 的 72：加入 LensMake/FocalLength/ApertureValue/ModifyDate）；image_size（合成字节+7 样片）；focal_35mm 公式（APS-C ×1.5 系数）；font_alias 6 例；brand_logo 5 例
+- **设计决策**：①归一化输出 ExifImageWidth/Height 别名键（对齐原版 exif dict 键面），值固定主图尺寸（exiftool -j 跨 IFD 重复时报缩略图值 512 的怪癖不跟随——语义更正确）②FocalLengthIn35mm 计算兑底真实样片无验证样本（都有 0xA405），公式合成单测+标注 ③字体资产（Roboto 已可从 upstream 拷入测试，Inter/NotoSansSC 正式引入留 W3 渲染联调）④exif 依赖 license 核实 MIT（bigflood/dartexif，2025-05 有 push）
+- **教训**：①测试断言自定义类型必须实现 ==/hashCode（ImageSize 打印相同却 fail）②造测试数据先手算期望值（APS-C XRes 写大 10 倍）③夹具目录混非目标文件要过滤后缀
+- **回填**：06 §3 W2 ✅（JPEG/PNG 侧）；errors.dart（ExifError）

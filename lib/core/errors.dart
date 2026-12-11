@@ -1,5 +1,5 @@
 // LensMark 类型化错误（02-architecture.md §11）。
-// 各 Wave 按需追加错误类型；W1 仅 TemplateError（表达式/模板层）。
+// 各 Wave 按需追加错误类型。
 
 /// 模板或表达式错误。
 /// node/slot 由上层（PipelineExecutor/编辑器）捕获后补充定位；offset 为表达式内偏移。
@@ -23,4 +23,17 @@ class TemplateError implements Exception {
       '${node != null && slot != null ? ', slot=$slot' : ''}'
       '${node != null && offset != null ? ', offset=$offset' : ''}'
       '${node != null ? ')' : ''}';
+}
+
+/// EXIF 读取/归一化失败（文件损坏、格式不支持等）。
+/// 渲染层语义（02 §11）：徽标「无拍摄信息」，继续渲染（变量走 default）。
+class ExifError implements Exception {
+  const ExifError(this.message, {this.filePath});
+
+  final String message;
+  final String? filePath;
+
+  @override
+  String toString() =>
+      'ExifError: $message${filePath != null ? ' ($filePath)' : ''}';
 }
