@@ -1,29 +1,30 @@
-// 处理器注册表导出（B1 批：11 个非文本处理器）。
-// B2 批补齐：rich_text / multi_rich_text / watermark / watermark_with_timestamp /
-// alignment / concat（共 17）。
+// 处理器注册表导出（17 个处理器全部注册，与原版一致）。
 
 import 'processor.dart';
 import 'processors/generators.dart';
 import 'processors/geometry.dart';
+import 'processors/mergers.dart';
 import 'processors/shape.dart';
+import 'processors/text.dart';
+import 'processors/watermark.dart';
 
-/// 全量处理器（17 个——B1 提供 11 个）。
+/// 全量处理器（17 个）。
 final List<Processor> allProcessors = [
   const SolidColorProcessor(),
   const GradientColorProcessor(),
   const ImageProcessor(),
+  const RichTextProcessor(),
+  const MultiRichTextProcessor(),
+  const BlurProcessor(),
   const ResizeProcessor(),
   const CropProcessor(),
+  const TrimProcessor(),
   const MarginProcessor(),
   const MarginWithRatioProcessor(),
+  const WatermarkProcessor(),
+  const WatermarkWithTimestampProcessor(),
   const RoundedCornerProcessor(),
   const ShadowProcessor(),
-  const BlurProcessor(),
-  const TrimProcessor(),
+  const AlignmentProcessor(),
+  const ConcatProcessor(),
 ];
-
-/// 缺失的处理处理器名（B2 落地清单，注册表完整性自检用）。
-const Set<String> pendingProcessors = {
-  'rich_text', 'multi_rich_text', 'watermark', 'watermark_with_timestamp',
-  'alignment', 'concat',
-};

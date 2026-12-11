@@ -97,3 +97,10 @@
 - **语义确认（对照原版源码）**：crop offset = 相对居中偏移（filters.py:557-563）；margin_with_ratio 缺省 = EXIF 宽高比；Pillow GaussianBlur radius ≈ σ（MaskFilter 直用，Golden 校准待 B2 全量对照）
 - **教训**：①**sub-processor 文件在子目录，相对 import 要多一层**（生成器文件还写错了 path 落到 ./D/——同一次手滑两处）②Dart 类型提升不追踪复合布尔（hasW = w!=null&&w!=0 后 w 仍 int?）——提前判空提取 ③测试断言自定义类型要 ==/hashCode ④子类字段覆盖父 getter 与 @override 注解 lint 互斥——用 getter + 行级 ignore ⑤write 工具偶发把 D:/ 绝对路径解析为相对（检查产物位置！）
 - **B2 待办**：rich_text/multi_rich_text（ParagraphBuilder+粗体×1.13+trim 裁切+缩放到 height）、watermark 族（9 宫格布局常量对照 filters.py）、alignment/concat；Inter/NotoSansSC 字体引入；7 模板×3 样片全渲染 Golden + SSIM 对照原版
+
+## [W3-B2] 文本/水印/合并器 — 完成（213 全绿，端到端 7/7）
+- **动作**：text.dart（512pt 排版→trim 上下→缩放 height×1.13 粗体；multi=段生成+concat 递归）；watermark.dart（原版 filters.py 逐行复刻：12% 条/30% 槽/5% 中距/0.3% 分隔线/2% common/右对齐 min 特例/offsets 取负）；mergers.dart（alignment weights 升序重排+offsets 负向、concat 方向/spacing）；alignment.dart（别名归一 start/center/end）；RenderContext 加 processorLookup（子流水线递归，typedef 避免循环 import）
+- **测试**：text 6（高度/粗体/trim/scale/multi）+ mergers 7（对齐/偏移/重排/方向/spacing）+ watermark 5（条高截断/四槽递归/右logo+分隔线/timestamp/17 注册完整）+ **端到端 7/7：7 模板渲染尺寸=原版输出**（1232×896/1620×1080/1800×1460 等）→ 全量 213/213
+- **语义对齐修正**：①原版 int()=截断（默认值计算 round→truncate，差 1px）②is_bold 才触发 ×1.13（font_path 指粗体文件≠is_bold）③weights 升序=权重小先画在下层 ④小图 delimiter_width 截断为 0（不可见——原版同款）⑤text_alignment 缺省走 concat 默认
+- **教训**：①`D:/` 路径在 write 工具里偶发解析为相对（第三次踩！rm -rf D 时把 text.dart 一起误删——**先 mv 再 rm**）②watermark 右 logo 缩放必须在绘制回调外预缩放（回调是同步的）③测试直构 RenderContext 时记得传 processorLookup（槽位递归会静默走空白兜底——nonWhite=0 才发现）
+- **待办（W3 收尾）**：Noto Sans SC 字体引入（OFL 下载）；7 模板像素级 SSIM 对照（scripts/compare_with_original.py）；文本度量与 Pillow 差异的视觉校准（Golden 像素对比）

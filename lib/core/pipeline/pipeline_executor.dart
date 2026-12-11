@@ -33,6 +33,7 @@ class PipelineExecutor {
       fonts: request.fonts,
       scale: request.scale,
       filePath: request.filePath,
+      processorLookup: registry.byName,
     );
 
     var output = <ui.Image>[?inputImage];
