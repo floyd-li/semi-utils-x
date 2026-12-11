@@ -7,6 +7,7 @@ import '../../design_system/tokens.dart';
 import '../state.dart';
 import '../template_library_widget.dart';
 import 'output_settings_tab.dart';
+import 'template_json_editor.dart';
 
 class InspectorPane extends ConsumerStatefulWidget {
   const InspectorPane({super.key});
@@ -17,6 +18,7 @@ class InspectorPane extends ConsumerStatefulWidget {
 
 class _InspectorPaneState extends ConsumerState<InspectorPane> {
   int _tab = 0;
+  static const double _editorExpandedHeight = 280;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +43,19 @@ class _InspectorPaneState extends ConsumerState<InspectorPane> {
         ),
         Expanded(
           child: _tab == 0
-              ? TemplateLibraryWidget(selectedName: selection?.name)
+              ? Column(
+                  children: [
+                    Expanded(
+                      child: TemplateLibraryWidget(
+                          selectedName: selection?.name),
+                    ),
+                    const Divider(height: 1),
+                    const SizedBox(
+                      height: _editorExpandedHeight,
+                      child: TemplateJsonEditor(),
+                    ),
+                  ],
+                )
               : const OutputSettingsTab(),
         ),
       ],
