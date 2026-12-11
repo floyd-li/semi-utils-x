@@ -42,6 +42,38 @@ void main() {
     expect(readPngIhdrSize(bytes), const ImageSize(256, 128));
   });
 
+  test('detectContainer：JPEG SOI', () {
+    final bytes = Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0]);
+    expect(detectContainer(bytes), ImageContainer.jpeg);
+  });
+
+  test('detectContainer：PNG 签名', () {
+    final bytes = Uint8List.fromList(
+        [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+    expect(detectContainer(bytes), ImageContainer.png);
+  });
+
+  test('detectContainer：HEIC brand（ftyp heic/heix/hevc/mif1/msf1）', () {
+    Uint8List ftyp(String brand) => Uint8List.fromList([0x00, 0x00, 0x00, 0x18] + 'ftyp'.codeUnits + brand.codeUnits + [0x00, 0x00, 0x00, 0x00]);
+    for (final brand in ['heic', 'heix', 'hevc', 'mif1', 'msf1']) {
+      expect(detectContainer(ftyp(brand)), ImageContainer.heif, reason: brand);
+    }
+    // 大写 brand（个别厂商）也归 heif
+    expect(detectContainer(ftyp('HEIC')), ImageContainer.heif);
+  });
+
+  test('detectContainer：ftyp 非 HEIF brand（mp4/isom）→ unknown', () {
+    final bytes = Uint8List.fromList([0x00, 0x00, 0x00, 0x18] + 'ftyp'.codeUnits + 'isom'.codeUnits + [0x00, 0x00, 0x00, 0x00]);
+    expect(detectContainer(bytes), ImageContainer.unknown);
+  });
+
+  test('detectContainer：短字节/未知格式 → unknown', () {
+    expect(detectContainer(Uint8List(0)), ImageContainer.unknown);
+    expect(detectContainer(Uint8List.fromList([1, 2, 3])), ImageContainer.unknown);
+    expect(detectContainer(Uint8List.fromList([0x00, 0x00, 0x00, 0x18, 0x00])),
+        ImageContainer.unknown);
+  });
+
   test('真实样片（7 品牌，S4 口径的尺寸兜底）', () {
     final dir = Directory('spike/fixtures/exif_samples');
     final jpgs = dir.listSync().whereType<File>().where((f) => f.path.toLowerCase().endsWith('.jpg')).toList();

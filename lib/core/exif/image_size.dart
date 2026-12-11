@@ -61,3 +61,36 @@ ImageSize? readPngIhdrSize(Uint8List bytes) {
 int _be32(Uint8List b, int offset) =>
     (b[offset] << 24) | (b[offset + 1] << 16) | (b[offset + 2] << 8) |
     b[offset + 3];
+
+
+/// 图像容器格式（字节魔数检测）。
+enum ImageContainer { jpeg, png, heif, unknown }
+
+/// HEIC/HEIF 检测：ISO BMFF 容器，`ftyp` box 的 brand 含
+/// heic/heix/hevc/mif1/msf1（W6 真机实测：HEIC 字节进 package:exif
+/// 的 JPEG 解析器会挂死，必须先分流到平台通道）。
+ImageContainer detectContainer(Uint8List bytes) {
+  if (bytes.length >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8) {
+    return ImageContainer.jpeg;
+  }
+  const pngSig = [0x89, 0x50, 0x4E, 0x47];
+  if (bytes.length >= 8) {
+    var isPng = true;
+    for (var i = 0; i < 4; i++) {
+      if (bytes[i] != pngSig[i]) isPng = false;
+    }
+    if (isPng) return ImageContainer.png;
+  }
+  // ISO BMFF: bytes 4-7 = 'ftyp'
+  if (bytes.length >= 12) {
+    final type = String.fromCharCodes(bytes.sublist(4, 8));
+    if (type == 'ftyp') {
+      final brand = String.fromCharCodes(bytes.sublist(8, 12)).toLowerCase();
+      const heifBrands = {'heic', 'heix', 'hevc', 'hevx', 'mif1', 'msf1'};
+      return heifBrands.contains(brand)
+          ? ImageContainer.heif
+          : ImageContainer.unknown;
+    }
+  }
+  return ImageContainer.unknown;
+}

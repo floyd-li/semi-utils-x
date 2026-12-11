@@ -65,6 +65,7 @@ class PreviewRenderNotifier extends Notifier<PreviewState> {
         templateJson: template.json,
         fonts: SharedRender.instance.fonts,
         filePath: photo.filePath,
+        maxEdge: 2048, // 预览解码级限边（配合 scale；导出=设置值）
         scale: 0.5, // 预览减半（导出 scale=1，02 §4.3）
       ));
       if (gen != _generation) {

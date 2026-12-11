@@ -2,10 +2,12 @@
 // 解码（maxEdge 解码级缩放，防走样）→ 模板求值 → 流水线执行。
 // 预览 = 同一入口（scale < 1）；导出 scale = 1（预览=导出，C3 WYSIWYG）。
 
+import 'dart:async';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import '../exif/exif_reader.dart';
+import '../exif/image_size.dart';
 import '../fonts/font_repository.dart';
 import '../pipeline/pipeline_executor.dart';
 import '../pipeline/render_context.dart';
@@ -34,8 +36,21 @@ class DefaultRenderEngine implements RenderEngine {
     final source = await _decode(input.bytes, input.maxEdge, input.scale);
 
     // 2) EXIF（调用方注入或现场解析；ImageWidth 缺失时 ExifReader 已做
-    //    SOF 兜底——vw/vh 依赖 exif['ImageWidth']）
-    final exif = input.exif ?? await exifReader.readJpeg(input.bytes);
+    //    SOF 兜底——vw/vh 依赖 exif['ImageWidth']）。
+    //    HEIC/HEIF：纯 Dart 解析器不支持（W6 真机实测会挂死），走平台通道
+    //    （platform/exif_channel.dart，未注入时用空 EXIF——模板变量走 default）
+    Map<String, String> exif;
+    if (input.exif != null) {
+      exif = input.exif!;
+    } else if (detectContainer(input.bytes) == ImageContainer.heif) {
+      exif = const {};
+    } else {
+      exif = await exifReader
+          .readJpeg(input.bytes)
+          .timeout(const Duration(seconds: 15), onTimeout: () {
+        throw TimeoutException('EXIF 解析超时（>15s）');
+      });
+    }
 
     // 3) 模板求值（F6：先全部 {{ }} 求值 → 合法 JSON）
     final env = ExpressionEnv(
@@ -69,11 +84,13 @@ class DefaultRenderEngine implements RenderEngine {
     if (scale != 1.0 && targetWidth != null) {
       targetWidth = (targetWidth * scale).round();
     }
+    // 解码超时（大 HEIC/慢速硬解挂死保护；W6 真机实测必要性）
     final codec = await ui.instantiateImageCodec(
       bytes,
       targetWidth: targetWidth,
-    );
-    return (await codec.getNextFrame()).image;
+    ).timeout(const Duration(seconds: 30));
+    return (await codec.getNextFrame().timeout(const Duration(seconds: 30)))
+        .image;
   }
 
   static Future<Uint8List?> _nullResolver(String path) async => null;
