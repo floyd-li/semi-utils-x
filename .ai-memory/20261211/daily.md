@@ -108,3 +108,9 @@
 - **导出对话框进度**：progress 未到时不确定 LinearProgressIndicator+「准备中…」（原转圈）；有进度显示条+阶段（渲染/编码/写出）+百分比
 - **真机验证**：同源质量 60→944KB、84→1658KB 单调递增（90→1904KB）；冲突 rename「_wm_1_wm.jpg」；进度条 100%+阶段文案
 - **教训**：①真机自动化验证要防「结果页对话框挡住后续 tap」——每步操作前截图核对 UI 状态，否则误判功能失效（本次质量 95 第一次验证因对话框挡路根本没执行）②产物再入相册可被再次选入队列（_wm_wm 命名链语义正常，暂不防护）
+
+## [W6 图片预览] 选片/编辑点击全屏查看
+- **photo_viewer.dart**：通用查看器（PageView 滑动 + 捏合缩放 + 双击 1x↔2.5x 以双击点为中心 + 关闭/文件名/页码）
+- **接入**：选片缩略图 onTap → 全屏（initialIndex 定位）；编辑渲染预览区 onTap → 全屏渲染结果（InteractiveViewer 外包 GestureDetector，tap 与缩放手势不冲突）
+- **真机验证**：选片全屏 ✓ 双击放大 ✓ 编辑渲染结果全屏（含水印条）✓
+- **坑**：Flutter 3.50 Matrix4 translate/scale 弃用 → translateByDouble/scaleByDouble；late final 初始化器不能访问 widget（initState 赋值）
