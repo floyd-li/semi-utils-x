@@ -105,30 +105,85 @@ class _PickStep extends ConsumerWidget {
                     crossAxisSpacing: QfSpacing.xs,
                   ),
                   itemCount: photos.length,
-                  itemBuilder: (context, i) => Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(QfRadius.sm),
-                      image: DecorationImage(
-                        image: MemoryImage(photos[i].bytes),
-                        fit: BoxFit.cover,
-                      ),
-                    ),
-                  ),
+                  itemBuilder: (context, i) {
+                    final photo = photos[i];
+                    return Stack(
+                      children: [
+                        Container(
+                          decoration: BoxDecoration(
+                            borderRadius:
+                                BorderRadius.circular(QfRadius.sm),
+                            image: DecorationImage(
+                              image: MemoryImage(photo.bytes),
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ),
+                        // 单张删除入口（自由增删；误删可从相册重加）
+                        Positioned(
+                          top: 4,
+                          right: 4,
+                          child: InkWell(
+                            onTap: () => _removePhoto(ref, photo),
+                            customBorder: const CircleBorder(),
+                            child: Container(
+                              width: 22,
+                              height: 22,
+                              decoration: BoxDecoration(
+                                color: Colors.black.withValues(alpha: 0.55),
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.close,
+                                  size: 14, color: Colors.white),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  },
                 ),
         ),
       ],
     );
   }
 
+  /// 删除单张；若删的是当前选中照片则顺延到剩余第一张。
+  void _removePhoto(WidgetRef ref, PhotoItem photo) {
+    final wasCurrent = ref.read(currentPhotoProvider) == photo.id;
+    ref.read(photoLibraryProvider.notifier).remove(photo.id);
+    if (wasCurrent) {
+      final rest = ref.read(photoLibraryProvider);
+      ref
+          .read(currentPhotoProvider.notifier)
+          .select(rest.isEmpty ? null : rest.first.id);
+    }
+  }
+
   Future<void> _pick(BuildContext context, WidgetRef ref) async {
+    // 已添加的照片预载为 picker 预选（勾选提示，防重复添加）
+    final existingIds = <String>{};
+    final preselected = <AssetEntity>[];
+    for (final p in ref.read(photoLibraryProvider)) {
+      final aid = p.assetId;
+      if (aid == null || existingIds.contains(aid)) continue;
+      existingIds.add(aid);
+      final entity = await AssetEntity.fromId(aid);
+      if (entity != null) preselected.add(entity);
+    }
+    if (!context.mounted) return;
     final assets = await AssetPicker.pickAssets(
       context,
-      pickerConfig: const AssetPickerConfig(
-          maxAssets: 100, requestType: RequestType.image),
+      pickerConfig: AssetPickerConfig(
+        maxAssets: 100,
+        requestType: RequestType.image,
+        selectedAssets: preselected,
+      ),
     );
     if (assets == null || assets.isEmpty) return;
     final items = <PhotoItem>[];
     for (final asset in assets) {
+      // 勾选提示语义：已在队列的不重复添加（取消勾选不删除——删除走队列按钮）
+      if (existingIds.contains(asset.id)) continue;
       Uint8List? bytes;
       try {
         bytes = await asset.originBytes;
