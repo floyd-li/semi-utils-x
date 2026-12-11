@@ -1,4 +1,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 相册读取（wechat_assets_picker；Android 13+ 用 READ_MEDIA_*，
+         旧版回退 READ_EXTERNAL_STORAGE；ACCESS_MEDIA_LOCATION 取 GPS——
+         本产品默认不读 GPS，仅声明读取） -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
     <application
         android:label="LensMark"
         android:name="${applicationName}"

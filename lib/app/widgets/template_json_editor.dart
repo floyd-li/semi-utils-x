@@ -1,8 +1,9 @@
 // 模板 JSON 编辑器（高级模式；03 §1 原则：可视化编辑器只覆盖水印条族，
 // 其余模板以 JSON 编辑兼容运行）。含实时校验（Validator + 求值冒烟）。
 
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../core/errors.dart';
 import '../../core/storage/user_templates.dart';

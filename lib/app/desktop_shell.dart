@@ -1,8 +1,9 @@
 // 桌面主窗口（04 §4.1）：Toolbar + 三栏（照片库 300 / 预览自适应 / 检查器 340）
 // + StatusBar。≥1200 三栏固定；800–1199 两栏（检查器可切换）。
 
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../core/storage/template_library.dart';
 import '../design_system/tokens.dart';

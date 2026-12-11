@@ -1,7 +1,8 @@
 // 导出对话框（04 §4.4）：运行进度 / 结果汇总 / 取消。
 
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../core/jobs/job_models.dart';
 import '../../design_system/tokens.dart';

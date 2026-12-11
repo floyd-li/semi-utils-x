@@ -1,7 +1,8 @@
 // 状态栏（04 §3 底栏）：应用状态 / 照片计数 / 模板名。
 
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../design_system/tokens.dart';
 import '../../design_system/widgets.dart';

@@ -1,6 +1,7 @@
 // Quiet Frame 主题（04 §2）：暗/亮 ThemeData 装配，全部经 Token。
 
-import 'package:material_ui/material_ui.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 
 import 'tokens.dart';
 

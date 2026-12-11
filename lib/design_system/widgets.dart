@@ -1,6 +1,7 @@
 // 基础组件（04 §2.5）：AppButton / SegmentedControl / EmptyState / ProgressBar。
 
-import 'package:material_ui/material_ui.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 
 import 'tokens.dart';
 

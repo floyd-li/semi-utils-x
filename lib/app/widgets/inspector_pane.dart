@@ -1,7 +1,8 @@
 // 检查器面板（04 §3 右栏 340px）：Tab 模板 | 输出（自定义切换）。
 
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../design_system/tokens.dart';
 import '../state.dart';

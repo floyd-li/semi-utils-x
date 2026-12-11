@@ -5,8 +5,9 @@
 import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../design_system/tokens.dart';
 import '../../design_system/widgets.dart';

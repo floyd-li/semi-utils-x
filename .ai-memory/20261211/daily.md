@@ -47,3 +47,12 @@
 - **Flutter 3.50 新事实**：`android.builtInKotlin` 模板默认 false；设 true 后错误不变——根因就是增量缓存，与 Kotlin 来源无关
 - **出口**：239/239 全绿 + analyze No issues found + release APK 产出
 - **W8 剩余**：五端打包脚本/CI 发布流水线、商店清单、i18n（zh 需 flutter_localizations）、应用图标
+
+## [真机验证] 发现并修复 material_ui × 生态插件类型边界（重要架构修正）
+- **过程**：release 装机 → 启动 → 截屏灰屏(181) → uiautomator 确认前台是我们的包但无文本 → debug 装机红屏(136,0,0)=错误屏 → flutter run 附加抓到完整异常：**AssetPicker "No MaterialLocalizations found"**
+- **根因**：material_ui 的 MaterialApp 提供 material_ui.MaterialLocalizations 类型，而 wechat_assets_picker 检查 flutter/material.MaterialLocalizations——**两个库的同名类不是同一类型**。桌面壳用 material_ui，picker 在 flutter/material 子树 → 类型不匹配
+- **决策（架构级）**：**全项目回归 flutter/material**（13 文件迁移），加 flutter_localizations（GlobalMaterialLocalizations zh+en）；material_ui 的 deprecation info 行级 ignore。理由：生态插件（wechat_assets_picker/gal/share_plus/file_selector）全是 flutter/material 系，material_ui 生态未成熟（C6 生态成熟约束）；deprecation 是 info 不阻塞
+- **同时确认**：**Flutter 3.50 已弃用 Impeller opt-out**（libflutter.so 内嵌 "[Action Required]: Impeller opt-out deprecated"——EnableImpeller=false 被忽略）。MTK 平板 Impeller Vulkan 首帧渲染问题待 flutter 修复/设备驱动更新；Skia 回退 flag 也不可用（3.50 移除）
+- **测试**：239/239 全绿 + analyze 零告警（No issues found）
+- **装机中断**：设备 USB 断连（待重连复验 AssetPicker 权限流程）
+- **教训**：①「同名类不同库」是 Dart 生态迁移期最大陷阱（material 拆分期）②真机验证必须早做——类型边界问题单测/桌面全绿也测不出 ③wechat_assets_picker 的权限错误（PermissionState.denied）需要 manifest READ_MEDIA_IMAGES（Android 13+）+ 系统授权对话框

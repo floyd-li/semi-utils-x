@@ -1,8 +1,10 @@
 // LensMark 应用入口：Riverpod + Quiet Frame 主题 + 桌面壳。
 // 共享渲染资源（字体/引擎）在首次导出时惰性初始化（export_controller）。
 
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 
 import 'app/breakpoints.dart';
 import 'app/desktop_shell.dart';
@@ -22,10 +24,14 @@ class LensMarkApp extends ConsumerWidget {
       title: 'LensMark',
       debugShowCheckedModeBanner: false,
       localizationsDelegates: const [
-        DefaultMaterialLocalizations.delegate,
-        DefaultWidgetsLocalizations.delegate,
+        // ignore: deprecated_member_use
+        GlobalMaterialLocalizations.delegate,
+        // ignore: deprecated_member_use
+        GlobalWidgetsLocalizations.delegate,
+        // ignore: deprecated_member_use
+        GlobalCupertinoLocalizations.delegate,
       ],
-      supportedLocales: const [Locale('en')], // zh 随 W8 i18n（flutter_localizations）
+      supportedLocales: const [Locale('zh'), Locale('en')],
       theme: QfTheme.light(),
       darkTheme: QfTheme.dark(),
       themeMode: switch (pref) {

@@ -1,7 +1,8 @@
 // 模板库列表（检查器模板 Tab；04 §2.5 TemplateGallery 简化版——列表先行）。
 
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../core/storage/template_library.dart';
 import '../../design_system/tokens.dart';
