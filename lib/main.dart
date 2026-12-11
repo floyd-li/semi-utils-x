@@ -4,7 +4,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'app/breakpoints.dart';
 import 'app/desktop_shell.dart';
+import 'app/mobile_flow.dart';
 import 'app/state.dart';
 import 'design_system/theme.dart';
 
@@ -19,6 +21,11 @@ class LensMarkApp extends ConsumerWidget {
     return MaterialApp(
       title: 'LensMark',
       debugShowCheckedModeBanner: false,
+      localizationsDelegates: const [
+        DefaultMaterialLocalizations.delegate,
+        DefaultWidgetsLocalizations.delegate,
+      ],
+      supportedLocales: const [Locale('en')], // zh 随 W8 i18n（flutter_localizations）
       theme: QfTheme.light(),
       darkTheme: QfTheme.dark(),
       themeMode: switch (pref) {
@@ -26,7 +33,11 @@ class LensMarkApp extends ConsumerWidget {
         ThemeModePref.light => ThemeMode.light,
         ThemeModePref.dark => ThemeMode.dark,
       },
-      home: const DesktopShell(),
+      home: LayoutBuilder(
+        builder: (context, constraints) => isMobileWidth(constraints.maxWidth)
+            ? const MobileFlow()
+            : const DesktopShell(),
+      ),
     );
   }
 }

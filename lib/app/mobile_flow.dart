@@ -1,0 +1,228 @@
+// 移动三步流（04 §3：< 800px）：1 选片 → 2 编辑 → 3 导出。
+// 平板竖屏沿用（网格 3 列，04 §7）。
+// 注：wechat_assets_picker 内部依赖 flutter/material——本文件用 material
+//（deprecation 告警行级忽略），与 material_ui 不混用。
+
+import 'dart:typed_data';
+
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wechat_assets_picker/wechat_assets_picker.dart';
+
+import '../../design_system/tokens.dart';
+import '../../design_system/widgets.dart';
+import 'state.dart';
+import 'template_library_widget.dart';
+import 'widgets/export_dialog.dart';
+
+/// 移动子树根：自带 material 系 MaterialApp（wechat_assets_picker 与
+/// material_ui 的 Localizations 类型不兼容——两库并存的隔离边界）。
+class MobileFlow extends ConsumerStatefulWidget {
+  const MobileFlow({super.key});
+
+  @override
+  ConsumerState<MobileFlow> createState() => _MobileFlowState();
+}
+
+class _MobileFlowState extends ConsumerState<MobileFlow> {
+  int _step = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final photos = ref.watch(photoLibraryProvider);
+    final template = ref.watch(templateSelectionProvider);
+    // material 系子树（自带主题与本地化；与外壳的 material_ui 隔离）
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(useMaterial3: true, brightness: Brightness.light),
+      home: Scaffold(
+      appBar: AppBar(
+        title: const Text('LensMark'),
+        actions: [
+          if (_step == 1 && photos.isNotEmpty && template != null)
+            TextButton(
+              onPressed: () => setState(() => _step = 2),
+              child: const Text('下一步'),
+            ),
+        ],
+      ),
+      body: switch (_step) {
+        0 => const _PickStep(),
+        1 => const _EditStep(),
+        _ => const _ExportStep(),
+      },
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _step,
+          onDestinationSelected: (i) => setState(() => _step = i),
+          destinations: const [
+            NavigationDestination(
+                icon: Icon(Icons.photo_library_outlined), label: '选片'),
+            NavigationDestination(icon: Icon(Icons.tune), label: '编辑'),
+            NavigationDestination(icon: Icon(Icons.ios_share), label: '导出'),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 步骤 1：相册多选（wechat_assets_picker → PhotoItem 队列）。
+class _PickStep extends ConsumerWidget {
+  const _PickStep();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final photos = ref.watch(photoLibraryProvider);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.all(QfSpacing.lg),
+          child: FilledButton.icon(
+            onPressed: photos.isEmpty ? () => _pick(context, ref) : null,
+            icon: const Icon(Icons.photo_library_outlined),
+            label: const Text('从相册选择'),
+          ),
+        ),
+        Expanded(
+          child: photos.isEmpty
+              ? const EmptyState(
+                  icon: Icons.photo_outlined,
+                  message: '选择要加水印的照片',
+                )
+              : GridView.builder(
+                  padding: const EdgeInsets.all(QfSpacing.sm),
+                  gridDelegate:
+                      const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    mainAxisSpacing: QfSpacing.xs,
+                    crossAxisSpacing: QfSpacing.xs,
+                  ),
+                  itemCount: photos.length,
+                  itemBuilder: (context, i) => Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(QfRadius.sm),
+                      image: DecorationImage(
+                        image: MemoryImage(photos[i].bytes),
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _pick(BuildContext context, WidgetRef ref) async {
+    final assets = await AssetPicker.pickAssets(
+      context,
+      pickerConfig: const AssetPickerConfig(
+          maxAssets: 100, requestType: RequestType.image),
+    );
+    if (assets == null || assets.isEmpty) return;
+    final items = <PhotoItem>[];
+    for (final asset in assets) {
+      Uint8List? bytes;
+      try {
+        bytes = await asset.originBytes;
+      } catch (_) {
+        bytes = null;
+      }
+      bytes ??= (await asset.thumbnailDataWithSize(
+              const ThumbnailSize(2000, 2000)))
+          ?.buffer
+          .asUint8List();
+      if (bytes == null) continue;
+      items.add(PhotoItem(
+        id: 'asset_${asset.id}_${DateTime.now().microsecondsSinceEpoch}',
+        bytes: bytes,
+        displayName: asset.title ?? 'photo_${asset.id}',
+      ));
+    }
+    if (items.isNotEmpty) {
+      ref.read(photoLibraryProvider.notifier).addAll(items);
+      ref.read(currentPhotoProvider.notifier).select(items.first.id);
+    }
+  }
+}
+
+/// 步骤 2：全屏预览 + 模板选择（底部模板列表）。
+class _EditStep extends ConsumerWidget {
+  const _EditStep();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    final photos = ref.watch(photoLibraryProvider);
+    final currentId = ref.watch(currentPhotoProvider);
+    final photo = photos.where((p) => p.id == currentId).firstOrNull;
+
+    return Column(
+      children: [
+        Expanded(
+          child: photo == null
+              ? const EmptyState(icon: Icons.image_outlined, message: '先回到选片')
+              : InteractiveViewer(
+                  maxScale: 8,
+                  child: Center(
+                      child: Image.memory(photo.bytes, fit: BoxFit.contain)),
+                ),
+        ),
+        SizedBox(
+          height: 180,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                    horizontal: QfSpacing.lg, vertical: QfSpacing.sm),
+                child: Text(
+                  '选择模板',
+                  style: TextStyle(
+                    fontSize: QfTypography.labelSize,
+                    fontWeight: FontWeight.w500,
+                    color: scheme.onSurface.withValues(alpha: 0.7),
+                  ),
+                ),
+              ),
+              const Expanded(child: TemplateLibraryWidget()),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 步骤 3：导出（对话框复用桌面实现；保存相册/分享随 W6 真机接线）。
+class _ExportStep extends ConsumerWidget {
+  const _ExportStep();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FilledButton.icon(
+            onPressed: () => showExportDialog(context, ref),
+            icon: const Icon(Icons.ios_share),
+            label: const Text('开始导出'),
+          ),
+          const SizedBox(height: QfSpacing.md),
+          Text(
+            '导出后保存到相册 / 分享',
+            style: TextStyle(
+              fontSize: QfTypography.captionSize,
+              color: scheme.onSurface.withValues(alpha: 0.6),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

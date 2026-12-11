@@ -32,3 +32,11 @@
 - **测试**：231/231（shell_test override 注入根治 asset 顺序污染）
 - **大坑**：①**flutter_test 跨测试 rootBundle 顺序污染**（首个测试后 asset 加载永不完成）→ FutureProvider + overrideWith 注入根治 ②MaskFilter vs ImageFilter（W3 已修，B2 复发排查 30 分钟——Golden 基线要随实现更新）③Isolate.run 闭包捕获 ui.Image → unsendable（提取纯值）④extension 成员不能叫 extension（关键字）⑤material_ui 独立 ThemeData 类型——全套 import 统一 ⑥pumpAndSettle 遇持续动画（InkSparkle）超时 → 移除 splashFactory 或固定 pump
 - **架构决策**：RenderEngine 拆 interface（02 §2 对外接口约定）；SharedRender 单例惰性初始化（字体装载不阻塞启动）；fonts 提升为 BatchJob 级
+
+## [W6 部分] 移动三步流 + 断点分发
+- **动作**：breakpoints.dart（800/1200 断点函数）；main LayoutBuilder 分发（<800 MobileFlow / ≥800 DesktopShell）；mobile_flow.dart 三步流（NavigationBar 底导 + AssetPicker 多选 → PhotoItem 队列 + 编辑全屏预览 + 模板列表 + 导出对话框复用）
+- **新依赖**：wechat_assets_picker 10.1.3 / gal 3.0.1 / share_plus 13.3.1（S6 许可待查——W6 完成时）
+- **测试**：mobile_flow_test 5（断点函数/组件空态/编辑提示/1280 桌面分发/390 移动分发）→ 全量 236/236
+- **关键架构决策**：**移动子树自带 material 系 MaterialApp**——wechat_assets_picker 深依赖 flutter/material（Localizations 类型不同源），与 material_ui 外壳无法共享 Localizations；隔离边界=两棵 MaterialApp 子树。桌面（material_ui）与移动（material）各自完整
+- **坑**：①tester.view.physicalSize 是物理像素（390×dpr3 才是 390 逻辑宽）②NavigationBar 窄屏压缩 label 不可 text-find ③mobile_flow 文件一度被清空（write 工具异常中断后 rm D 残留——重写完整版）
+- **W6 剩余**：gal 保存相册 + share_plus 分享接线（导出结果页）；生命周期持久化（切前台恢复）；Android 真机集成测试（S3 环境）

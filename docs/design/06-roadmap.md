@@ -38,7 +38,7 @@ Spike 代码放 `spike/`（不进 `lib/`），结论回填 `01-tech-stack.md` §
 | **W3** 流水线与渲染 | `PipelineExecutor`、17 个处理器、`RenderEngine`（scale 感知）、文本/模糊/阴影校准 | W1, W2 | Golden：每处理器最小样例 + 7 模板 × 3 样片；SSIM ≥ 0.9（非文字区）。**✅ 2026-12-11 完成**：17 处理器全量 + 端到端 7/7 尺寸=原版 + **SSIM 7/7 PASS**（全图 0.944–0.963，非文字块 91.7–99.3%；blur 校准：σ=radius，ImageFilter 而非 MaskFilter）；报告 `fixtures/ssim_report.json` |
 | **W4** 编码与任务 | `JpegEncoder`（Isolate）/ PNG、`BatchJob`（Init/Step/Poll/Cancel）、`OutputSink`（目录） | W3 | 单测 + 基准脚本输出（解码/渲染/编码分段耗时）；取消 ≤ 1 张内停止。**✅ 2026-12-11 完成**：编码 7 测（SOF 4:2:0 硬验证/质量/冲突三策略）+ 任务 5 测（进度/失败继续/取消 ≤1 张）+ 分段基准（12MP 口径 1127ms 总耗时 = 预算 38%：解码 133/渲染 46/编码 948，`spike/fixtures/output/bench_report.json`） |
 | **W5** 桌面 UI | 设计系统 Token、三栏布局、照片库（选择/拖放/缩略图）、预览画布（缩放/对比）、检查器（模板库 + 布局/文字/外观/画面）、输出 Tab、状态栏 | W4 | Widget 测试 + Golden 截图矩阵；桌面冒烟清单（截图 + 步骤） |
-| **W6** 移动 UI 与集成 | 三步流、底部面板、`wechat_assets_picker`、`gal`、`share_plus`、生命周期持久化 | W5 | 集成测试：选图 → 导出 → 相册存在（真机/模拟器截图） |
+| **W6** 移动 UI 与集成 | 三步流、底部面板、`wechat_assets_picker`、`gal`、`share_plus`、生命周期持久化 | W5 | 集成测试：选图 → 导出 → 相册存在（真机/模拟器截图）。**🟡 2026-12-11 部分完成**：三步流 UI + 断点分发（<800 MobileFlow）+ picker 接线 + 断点/组件冒烟 5 测；gal/share_plus 依赖已入、真机集成测试（S3 环境下）待做；**架构要点**：移动子树自带 material 系 MaterialApp（wechat picker 与 material_ui 的 Localizations 类型隔离边界） |
 | **W7** 编辑器完整与资产 | 槽位编辑全字段、撤销/重做、模板另存/导入/导出、用户字体/Logo（P1） | W5 | 单元 + Widget 测试；导入原版模板 7/7 成功；导出 JSON 原版可执行 |
 | **W8** 打磨与发布 | 主题、i18n、首启引导、五端打包脚本、README/使用说明、CI 发布流水线 | W6, W7 | 五端产物构建成功；商店/Release 检查清单；人工冒烟 |
 
