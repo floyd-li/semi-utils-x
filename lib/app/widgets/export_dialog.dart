@@ -50,7 +50,11 @@ class _ExportDialogState extends ConsumerState<_ExportDialog> {
   @override
   void initState() {
     super.initState();
-    _start();
+    // initState 里同步跑导出会改 provider（reset/setProgress）——Riverpod
+    // 调试检查拦截「widget tree building 期间修改 provider」→ 延后一帧启动
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _start();
+    });
   }
 
   Future<void> _start() async {

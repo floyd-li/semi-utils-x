@@ -3,8 +3,9 @@
 // 预览 = 同一入口（scale < 1）；导出 scale = 1（预览=导出，C3 WYSIWYG）。
 
 import 'dart:async';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
 
 import '../exif/exif_reader.dart';
 import '../exif/image_size.dart';
@@ -32,8 +33,11 @@ class DefaultRenderEngine implements RenderEngine {
   /// 渲染一张照片（templateJson 为求值前的原始 JSON 文本）。
   @override
   Future<ui.Image> render(RenderInput input) async {
+    final sw = Stopwatch()..start();
+    debugPrint('render|start|bytes=${input.bytes.length}');
     // 1) 解码（maxEdge 解码级缩放；预览 scale 时同步缩小）
     final source = await _decode(input.bytes, input.maxEdge, input.scale);
+    debugPrint('render|decoded|${source.width}x${source.height}|+${sw.elapsedMilliseconds}ms');
 
     // 2) EXIF（调用方注入或现场解析；ImageWidth 缺失时 ExifReader 已做
     //    SOF 兜底——vw/vh 依赖 exif['ImageWidth']）。
@@ -43,6 +47,7 @@ class DefaultRenderEngine implements RenderEngine {
     if (input.exif != null) {
       exif = input.exif!;
     } else if (detectContainer(input.bytes) == ImageContainer.heif) {
+      debugPrint('render|exif|HEIC 分流（空 EXIF）|+${sw.elapsedMilliseconds}ms');
       exif = const {};
     } else {
       exif = await exifReader
@@ -51,6 +56,7 @@ class DefaultRenderEngine implements RenderEngine {
         throw TimeoutException('EXIF 解析超时（>15s）');
       });
     }
+    debugPrint('render|exif|${exif.length} 字段|+${sw.elapsedMilliseconds}ms');
 
     // 3) 模板求值（F6：先全部 {{ }} 求值 → 合法 JSON）
     final env = ExpressionEnv(
@@ -64,9 +70,10 @@ class DefaultRenderEngine implements RenderEngine {
     );
     final evaluated = renderTemplate(input.templateJson, env);
     final template = const TemplateJsonCodec().decode(evaluated);
+    debugPrint('render|template 求值完成|+${sw.elapsedMilliseconds}ms');
 
     // 4) 流水线
-    return executor.run(
+    final result = await executor.run(
       template,
       RenderRequest(
         exif: exif,
@@ -77,6 +84,8 @@ class DefaultRenderEngine implements RenderEngine {
       ),
       inputImage: source,
     );
+    debugPrint('render|pipeline done|${result.width}x${result.height}|+${sw.elapsedMilliseconds}ms');
+    return result;
   }
 
   Future<ui.Image> _decode(Uint8List bytes, int? maxEdge, double scale) async {
@@ -85,12 +94,22 @@ class DefaultRenderEngine implements RenderEngine {
       targetWidth = (targetWidth * scale).round();
     }
     // 解码超时（大 HEIC/慢速硬解挂死保护；W6 真机实测必要性）
+    final sw = Stopwatch()..start();
+    debugPrint('decode|instantiateImageCodec|targetWidth=$targetWidth|bytes=${bytes.length}');
     final codec = await ui.instantiateImageCodec(
       bytes,
       targetWidth: targetWidth,
-    ).timeout(const Duration(seconds: 30));
-    return (await codec.getNextFrame().timeout(const Duration(seconds: 30)))
-        .image;
+    ).timeout(const Duration(seconds: 30), onTimeout: () {
+      debugPrint('decode|!!! instantiateImageCodec 超时 30s');
+      throw TimeoutException('图像解码超时（>30s）');
+    });
+    debugPrint('decode|codec ready|+${sw.elapsedMilliseconds}ms');
+    final frame = await codec.getNextFrame().timeout(const Duration(seconds: 30), onTimeout: () {
+      debugPrint('decode|!!! getNextFrame 超时 30s');
+      throw TimeoutException('帧获取超时（>30s）');
+    });
+    debugPrint('decode|frame ready|+${sw.elapsedMilliseconds}ms');
+    return frame.image;
   }
 
   static Future<Uint8List?> _nullResolver(String path) async => null;

@@ -3,6 +3,7 @@
 // 注：wechat_assets_picker 内部依赖 flutter/material——本文件用 material
 //（deprecation 告警行级忽略），与 material_ui 不混用。
 
+import 'dart:async';
 import 'dart:typed_data';
 
 // ignore: deprecated_member_use
@@ -10,6 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:wechat_assets_picker/wechat_assets_picker.dart';
 
+import '../../core/storage/template_library.dart';
 import '../../design_system/tokens.dart';
 import '../../design_system/widgets.dart';
 import 'preview_controller.dart';
@@ -162,9 +164,20 @@ class _EditStepState extends ConsumerState<_EditStep> {
   @override
   void initState() {
     super.initState();
-    // 进入编辑步骤即触发渲染（模板/照片变化由 provider 监听驱动）
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.read(previewRenderProvider.notifier).renderNow();
+    // 进入编辑步骤：默认选中第一个内置模板（零配置出图；选中触发 provider
+    // listen → renderNow 调度）。无默认选中时 renderNow 会因 template==null
+    // 空态返回，而空态满足 loading 语义 → UI 永远转圈（真机实测 bug）
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (ref.read(templateSelectionProvider) == null) {
+        final entries = await ref.read(builtInTemplatesProvider.future);
+        if (entries.isNotEmpty && ref.read(templateSelectionProvider) == null) {
+          ref.read(templateSelectionProvider.notifier).select(
+                TemplateSelection(name: entries.first.name, json: entries.first.json),
+              );
+          return; // select 已触发 listen → renderNow
+        }
+      }
+      unawaited(ref.read(previewRenderProvider.notifier).renderNow());
     });
   }
 
@@ -174,6 +187,7 @@ class _EditStepState extends ConsumerState<_EditStep> {
     final photos = ref.watch(photoLibraryProvider);
     final currentId = ref.watch(currentPhotoProvider);
     final photo = photos.where((p) => p.id == currentId).firstOrNull;
+    final template = ref.watch(templateSelectionProvider);
     final preview = ref.watch(previewRenderProvider);
 
     return Column(
@@ -181,26 +195,29 @@ class _EditStepState extends ConsumerState<_EditStep> {
         Expanded(
           child: photo == null
               ? const EmptyState(icon: Icons.image_outlined, message: '先回到选片')
-              : preview.error != null
-                  ? _PreviewError(error: preview.error!)
-                  : preview.image != null
-                      ? InteractiveViewer(
-                          maxScale: 8,
-                          child: Center(
-                            child: RawImage(
-                                image: preview.image, fit: BoxFit.contain),
-                          ),
-                        )
-                      : const Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              CircularProgressIndicator(),
-                              SizedBox(height: 12),
-                              Text('渲染中…'),
-                            ],
-                          ),
-                        ),
+              : template == null
+                  ? const EmptyState(
+                      icon: Icons.style_outlined, message: '在下方选择模板')
+                  : preview.error != null
+                      ? _PreviewError(error: preview.error!)
+                      : preview.image != null
+                          ? InteractiveViewer(
+                              maxScale: 8,
+                              child: Center(
+                                child: RawImage(
+                                    image: preview.image, fit: BoxFit.contain),
+                              ),
+                            )
+                          : const Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  CircularProgressIndicator(),
+                                  SizedBox(height: 12),
+                                  Text('渲染中…'),
+                                ],
+                              ),
+                            ),
         ),
         SizedBox(
           height: 180,

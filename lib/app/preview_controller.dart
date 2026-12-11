@@ -1,9 +1,9 @@
 // 预览渲染控制器：模板/照片变化 → 120ms 防抖 → RenderEngine → ui.Image 状态。
 
 import 'dart:async';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/render/render_engine.dart';
@@ -52,11 +52,14 @@ class PreviewRenderNotifier extends Notifier<PreviewState> {
         photos.where((p) => p.id == currentId).firstOrNull;
 
     if (photo == null || template == null) {
+      debugPrint('preview|photo==${photo == null ? "null" : "ok"} template==${template == null ? "null" : "ok"} → 空态');
       state = const PreviewState();
       return;
     }
 
+    debugPrint('preview|ensureReady 开始');
     await SharedRender.instance.ensureReady();
+    debugPrint('preview|ensureReady 完成');
     if (gen != _generation) return;
 
     try {

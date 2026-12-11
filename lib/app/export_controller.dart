@@ -39,13 +39,17 @@ class SharedRender {
       final fonts = FontRepository();
       for (final spec in FontRepository.builtIn) {
         try {
+          debugPrint('ensureReady|load ${spec.assetPath}');
           final data = await rootBundle.load(spec.assetPath);
           await fonts.load(spec.family,
               data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
-        } catch (_) {
+          debugPrint('ensureReady|loaded ${spec.family}');
+        } catch (e) {
           // 字体缺失不阻塞（回退字体兜底）
+          debugPrint('ensureReady|字体加载失败 ${spec.family}: $e');
         }
       }
+      debugPrint('ensureReady|构造 engine');
       engine = DefaultRenderEngine(
         executor: PipelineExecutor(ProcessorRegistry(allProcessors)),
         exifReader: const ExifReader(),
