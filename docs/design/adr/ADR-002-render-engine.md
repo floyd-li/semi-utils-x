@@ -1,6 +1,6 @@
 # ADR-002 · 渲染引擎基于 dart:ui Canvas（预览与导出同一渲染器）
 
-- **日期**：2026-12-10 · **状态**：已决策（σ 校准待 W3）· **关联**：`02-architecture.md` §4
+- **日期**：2026-12-10 · **状态**：已决策（W3 已回填：SSIM 出口达标）· **关联**：`02-architecture.md` §4
 
 ## 决策点
 
@@ -47,4 +47,4 @@ A. dart:ui Canvas / PictureRecorder（GPU）· B. `package:image` 纯 Dart 像�
 | 实际结果 | **编码段（S2，2026-12-10，i5-12400 AOT）**：12MP q90/4:2:0 中位 523ms（photo）/ 1087ms（噪声最坏），最贵配置 1827ms，均 ≤ 3s；`Isolate.run` 可行（A5）；4:2:0 支持（SOF 验证）。渲染段（S1）与 σ 校准（W3）未测，待 Visual Studio 安装后回填 |
 | 假设判定 | 编码预算成立；「`toByteData` 无 JPEG」的代价被纯 Dart 编码覆盖，无 dart:ui 依赖风险 |
 | 落空后的修正 | 无需（编码侧）；原生编码通道预案保留为移动端超预算后备（A4 待 S1 验证） |
-| 回填时间 | 2026-12-10（S2 部分） |
+| 回填时间 | 2026-12-10（S2 部分）；**W3 追加（2026-12-11）**：渲染段完成——17 处理器 + 端到端 7/7 尺寸=原版 + **SSIM 7/7 ≥ 0.9 出口达标**（全图 0.944–0.963）；模糊校准定稿 σ=radius（`ImageFilter.blur`，tileMode=clamp——MaskFilter 仅作用 alpha 蒙版对不透明图无效）；文本度量差异符合「视觉等价」口径（00 §2）；σ≈radius 待 W3 收尾后由 `fixtures/ssim_report.json` 持续回归 |

@@ -21,6 +21,8 @@ class FontRepository {
   static const List<FontSpec> builtIn = [
     FontSpec('Roboto', 'assets/fonts/Roboto-Regular.ttf'),
     FontSpec('Roboto Bold', 'assets/fonts/Roboto-Bold.ttf'),
+    FontSpec('Noto Sans SC', 'assets/fonts/NotoSansSC-Regular.otf'),
+    FontSpec('Noto Sans SC Bold', 'assets/fonts/NotoSansSC-Bold.otf'),
   ];
 
   static const Set<String> builtInFamilies = {

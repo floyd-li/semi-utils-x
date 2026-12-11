@@ -158,7 +158,7 @@ result = output[0]
 
 | 原版处理器（Pillow） | dart:ui 实现 | 备注 |
 | --- | --- | --- |
-| `blur`（GaussianBlur radius） | `Paint()..maskFilter = MaskFilter.blur(normal, σ)` 绘制到离屏 | σ 与 radius 的对应需 Golden 校准（Pillow radius ≈ σ 的近似） |
+| `blur`（GaussianBlur radius） | `Paint()..imageFilter = ImageFilter.blur(σ, tileMode: clamp)` | **W3 校准定稿**：σ = radius×1.0（box×3 近似 vs 真高斯的实测最优）；注意 MaskFilter 只模糊 alpha 蒙版、对不透明图无效（W3 实测教训） |
 | `rounded_corner` | `canvas.clipRRect` 后绘制；输出透明角 | 导出前与"底色"合成，避免透明变黑 |
 | `shadow` | `canvas.drawShadow(path, color, elevation, true)` 或模糊 RRect | padding = 2×radius，与原版一致 |
 | `margin` / `margin_with_ratio` | 新画布 `drawColor` + `drawImage` 偏移 | `ratio` 支持 `w:h` 或缺省取 EXIF 宽高比 |

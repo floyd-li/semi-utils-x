@@ -102,21 +102,19 @@ class BlurProcessor extends Processor {
     final out = <ui.Image>[];
     for (final img in buffer) {
       out.add(await renderToImage(img.width, img.height, (canvas) {
-        // saveLayer 确保模糊不越界污染；Pillow 语义为整图高斯模糊
-        canvas
-          ..saveLayer(
-            ui.Rect.fromLTWH(
-                0, 0, img.width.toDouble(), img.height.toDouble()),
-            ui.Paint(),
-          )
-          ..drawImage(
-            img,
-            ui.Offset.zero,
-            ui.Paint()
-              ..maskFilter = ui.MaskFilter.blur(ui.BlurStyle.normal,
-                  radius > 0 ? radius : 0.001),
-          )
-          ..restore();
+        // ImageFilter.blur 模糊像素内容（MaskFilter 只作用于 alpha 蒙版，
+        // 对不透明图像无效——W3 校准实测）；tileMode=clamp 对齐 Pillow
+        // 的边缘扩展语义
+        canvas.drawImage(
+          img,
+          ui.Offset.zero,
+          ui.Paint()
+            ..imageFilter = ui.ImageFilter.blur(
+              sigmaX: radius > 0 ? radius : 0.001,
+              sigmaY: radius > 0 ? radius : 0.001,
+              tileMode: ui.TileMode.clamp,
+            ),
+        );
       }));
     }
     return out;

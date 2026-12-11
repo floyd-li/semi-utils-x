@@ -16,13 +16,19 @@
 - 157/157 全绿；7 样片 101/101 字段 = 真 exiftool；Roboto 测试字体可从 spike/upstream/config/fonts 拷入
 - 语义决策：ExifImageWidth 别名键输出主图尺寸（不跟随 exiftool -j 缩略图怪值）；Focal35 计算兜底无真实样本（公式单测）
 
-## W3 下一步（06 §3）
+## W3 已完成（2026-12-10/11，B1+B2+收尾）
 
-1. `lib/core/pipeline/`：PipelineExecutor（复刻 start_process 语义：all_buffer/select/merger 收集）+ 17 Processor + RenderContext（02 §4）
-2. `lib/core/render/`：RenderEngine（dart:ui Canvas，预览=导出；scale 感知）+ 文本/模糊/阴影校准（Pillow σ↔MaskFilter.radius 映射表）
-3. `lib/core/fonts/`：正式引入 Inter/NotoSansSC（OFL 下载至 assets/fonts，pubspec 声明）+ FontLoader（loadFontFromList 注册，rich_text 用）
-4. Golden：每处理器最小样例 + 7 模板 × 3 样片（--update-goldens 分平台基线）
-5. 对照：spike/upstream 的 start_process 渲染 7 模板输出作像素级参照（scripts/compare_with_original.py 的数据源）
+- 17 处理器全量（text/watermark/merger 为 B2）；端到端 7/7 尺寸=原版；**SSIM 7/7 ≥ 0.9**（`fixtures/ssim_report.json`）
+- 模糊校准定稿：σ=radius、`ImageFilter.blur`+clamp（MaskFilter 教训见 daily）
+- Noto Sans SC（OFL）+ Roboto 已入 assets/fonts 并注册
+- e2e 测试含 LENSMARK_DUMP=1 模式（dump rawRgba 供 SSIM）
+
+## W4 下一步（06 §3）
+
+1. `lib/core/encode/`：JpegEncoder（Isolate + package:image，S2 已验证：q90/4:2:0、AOT 523ms）、PngEncoder（toByteData png）、EncodeSettings
+2. `lib/core/jobs/`：BatchJob（Init/Step/Poll/Cancel）、进度流、失败继续、结果汇总
+3. `lib/core/storage/` + OutputSink（桌面目录写出 / 移动相册+分享接口）
+4. 验证：解码/渲染/编码分段耗时基准（scripts/bench）；取消 ≤ 1 张内停止；批量并发（Isolate 编码池）
 
 ## 关键文件
 

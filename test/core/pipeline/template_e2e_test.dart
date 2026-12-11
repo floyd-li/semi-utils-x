@@ -2,6 +2,7 @@
 // 对照：spike/fixtures/output/rt_*.jpg（S5 回灌时原版 Python 的真实输出尺寸）。
 // 字体：Roboto（upstream，Apache-2.0）；中文 fallback 留 Noto Sans SC 正式引入。
 
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -36,6 +37,13 @@ void main() {
         File('spike/upstream/config/fonts/Roboto-Regular.ttf').readAsBytesSync());
     await fonts.load('Roboto Bold',
         File('spike/upstream/config/fonts/Roboto-Bold.ttf').readAsBytesSync());
+    final notoRegular = File('assets/fonts/NotoSansSC-Regular.otf');
+    if (notoRegular.existsSync()) {
+      await fonts.load('Noto Sans SC', notoRegular.readAsBytesSync());
+      await fonts.load(
+          'Noto Sans SC Bold',
+          File('assets/fonts/NotoSansSC-Bold.otf').readAsBytesSync());
+    }
   });
 
   // 原版输出（S5 回灌产物）作为尺寸参照；缺失则用硬编码基线
@@ -97,6 +105,10 @@ void main() {
 
   if (!hasInput) return;
 
+  final dump = Platform.environment['LENSMARK_DUMP'] == '1';
+  final dumpDir = Directory('spike/fixtures/output/ours');
+  if (dump) dumpDir.createSync(recursive: true);
+
   for (final entry in expectations.entries) {
     final name = entry.key;
     final expected = originalOutputs['rt_$name.jpg'] ?? entry.value;
@@ -108,6 +120,31 @@ void main() {
           reason: '宽不符（原版 ${expected.$1}， ours ${img.width}）');
       expect(img.height, expected.$2,
           reason: '高不符（原版 ${expected.$2}， ours ${img.height}）');
+      if (dump) {
+        final data =
+            await img.toByteData(format: ui.ImageByteFormat.rawRgba);
+        final bytes = data!
+            .buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+        File('${dumpDir.path}/$name.raw').writeAsBytesSync(bytes);
+        // ignore: avoid_print
+        print('dump: ${dumpDir.path}/$name.raw (${img.width}x${img.height})');
+      }
+    });
+  }
+
+  if (dump) {
+    test('dump meta（宽高清单）', () {
+      final meta = <String, Map<String, int>>{
+        for (final entry in expectations.entries)
+          entry.key: {
+            'width': originalOutputs['rt_${entry.key}.jpg']?.$1 ??
+                entry.value.$1,
+            'height': originalOutputs['rt_${entry.key}.jpg']?.$2 ??
+                entry.value.$2,
+          },
+      };
+      File('${dumpDir.path}/meta.json').writeAsStringSync(
+          const JsonEncoder().convert(meta));
     });
   }
 }
