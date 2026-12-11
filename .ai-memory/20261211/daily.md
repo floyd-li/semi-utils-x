@@ -79,4 +79,11 @@
 - **环境坑**：①flutter_tester WebSocket 被代理劫持——不只 NO_PROXY，要 unset http_proxy/https_proxy 全家 ②Windows 下 flutter run 无 SIGUSR1——热重载用 mkfifo+tail -f 管道持 stdin 发 r/R ③HTTP 直调 reloadSources 缺 kernel 编译服务不可行（必须走 flutter_tools）
 - **真机实测（OPPO PKT110，JPEG 照片 5.8MB 8168×4402）**：字体装载 4 个 OK；解码 4-99ms；预览渲染端到端 99-161ms；换模板即时重渲 99ms；导出 1 张 996ms（渲染 156ms+编码 683ms）→ 产物 IMG_..._wm.jpg 4096×2201 SOF0（maxEdge=4096 + {stem}_wm 命名验证）；244/244 全绿
 - **picker 附带发现**：①Glide 对部分资源 setDataSource failed 0xFFFFFFEA（HEIC 缩略图请求失败，异步不阻塞流程，待跟进）②「从相册选择」按钮 photos 非空后禁用——想追加照片无入口（产品问题，待议）
-- **待验证**：HEIC 照片端到端（detectContainer 已单测，真机选 HEIC 照实测未做）；gal 保存相册/share_plus 分享仍待接线
+- **待验证**：HEIC 照片端到端（detectContainer 已单测，真机选 HEIC 照实测未做）；生命周期持久化；集成测试
+
+## [W6 导出闭环] gal 保存相册 + share_plus 分享（2d3c16f）
+- **痛点**：导出产物写在应用私有 cache（Directory.systemTemp）→ 相册不可见
+- **实现**：runExport 完成后逐张 Gal.putImage(path, album: 'LensMark')（不存在自动建相册，MediaStore 入库 → Pictures/LensMark/）；单张失败不阻断；ExportRunState.gallerySaved 计数 → 结果页「已保存到相册 n 张」+ 分享按钮（SharePlus 多文件）
+- **权限**：Android 10+ 免权限（MediaStore）；9- 补 WRITE maxSdk=28；iOS NSPhotoLibraryAddUsageDescription
+- **真机验证**：导出后 content query 见 IMG_..._wm.jpg @ Pictures/LensMark/（4096×2201）为最新 Row 0；分享面板拉起正常（微信/小红书/互传全量目标）
+- **W6 剩余**：生命周期持久化、HEIC 端到端实测、picker 追加入口、集成测试
