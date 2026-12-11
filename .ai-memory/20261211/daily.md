@@ -19,3 +19,10 @@
 - **分段基准（12MP 口径, i5-12400）**：解码 133ms + 渲染 46ms + 编码 948ms = **1127ms（预算 3000ms 的 38%）**——S2 的编码 523ms 预估在 Isolate+4:2:0 下实测 948ms（含 wrap/quant 表），仍宽裕
 - **坑**：①Isolate.run 闭包捕获 ui.Image → unsendable（提取 width/height 纯值）②BatchJob 需要 RenderEngine 接口注入 → 把具体类拆成 interface + DefaultRenderEngine（顺带对齐 02 §2「对外暴露接口」）③fonts 从 PhotoInput 提升为 BatchJob 级（批级资产）
 - **回填**：06 §3 W4 ✅
+
+## [W5-B1] 设计系统 + 应用壳 — 完成（231 全绿）
+- **动作**：design_system/（tokens[色彩/形状/间距/字号] + theme[暗亮 ThemeData] + widgets[AppButton/SegmentedControl/EmptyState/QfProgressBar]）；app/（state[Riverpod: 主题/照片队列/当前照片/模板选择]、desktop_shell[三栏 300/自适应/340 + 工具栏 + 状态栏]、photo_library_pane[file_selector 添加 + 96px 网格 + 选中边框]、preview_pane[InteractiveViewer + 底栏尺寸]、inspector_pane[模板|输出 Tab 头]、template_library_widget[内置 7 模板列表]）；main.dart 接 Riverpod+主题
+- **新依赖**：flutter_riverpod / go_router（路由 B2 用）/ file_selector（官方）
+- **测试**：shell_test 4（override 注入模板数据）+ widget_test 重写 → 231/231
+- **大坑（重要）**：**flutter_test 中跨测试的 rootBundle asset 加载顺序污染**——第一个测试后，后续测试的 rootBundle.loadString 永不完成（fake async 下平台通道真异步被吞）。解法：模板加载改 **FutureProvider + 测试 overrideWith 注入**（Riverpod 正统），不再依赖 initState 异步。另：①TabBarView 动画导致 pumpAndSettle 超时 → 自定义 Tab 头 ②material_ui 的 MaterialApp/ThemeData 是独立类型，须全套 import material_ui（main/theme/测试一致）③flutter_test 的 view.physicalSize 需 Size（dart:ui）+ reset ④console GBK：测试输出重定向到文件后 python 双编码解码读取
+- **回填**：无（新 UI 代码）
