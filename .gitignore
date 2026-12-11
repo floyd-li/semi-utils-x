@@ -47,3 +47,6 @@ input/
 
 # Gradle（主工程 Android）
 android/.gradle/
+
+# Flutter 测试失败截图（golden 失败时的临时产物）
+test/**/failures/
